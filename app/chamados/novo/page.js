@@ -3,65 +3,60 @@
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import FormChamado from "../../../components/FormChamado/FormChamado.js";
-import Mensagem from "../../../components/Mensagem/Mensagem.js";
+import FormChamado from "../../../components/FormChamado/FormChamado";
+import Mensagem from "../../../components/Mensagem/Mensagem";
 import { categorias, adicionarChamado } from "../../../dados/exemplo.js";
 
 export default function NovoChamado() {
   const router = useRouter();
-  const [sucesso, setSucesso] = useState(false);
-  const [erro, setErro] = useState("");
-  const [enviando, setEnviando] = useState(false);
+  const [salvo, setSalvo] = useState(false);
+  const [formKey, setFormKey] = useState(0);
   const timerRef = useRef(null);
 
   useEffect(() => {
+    setSalvo(false);
+
     return () => {
-      if (timerRef.current) clearTimeout(timerRef.current);
+      if (timerRef.current) {
+        clearTimeout(timerRef.current);
+        timerRef.current = null;
+      }
+      setSalvo(false);
+      setFormKey((k) => k + 1);
     };
   }, []);
 
-  async function salvar(valores) {
-    if (enviando) return;
+  function handleSalvar(dados) {
+    if (salvo) return;
 
-    setErro("");
-    setSucesso(false);
-    setEnviando(true);
-
-    try {
-      await new Promise((resolve) => setTimeout(resolve, 400));
-      adicionarChamado(valores);
-
-      setSucesso(true);
-      timerRef.current = setTimeout(() => router.push("/"), 1200);
-    } catch (err) {
-      setErro(err.message || "Não foi possível salvar o chamado.");
-      setEnviando(false);
-    }
+    adicionarChamado(dados);
+    setSalvo(true);
+    timerRef.current = setTimeout(() => router.push("/"), 1200);
   }
 
   return (
-    <>
+    <section>
       <h1>Novo chamado</h1>
-      <p style={{ marginBottom: "1rem" }}>
-        <Link href="/" className="botao secundario">
-          Voltar para a lista
-        </Link>
-      </p>
 
-      {erro && <Mensagem tipo="erro">{erro}</Mensagem>}
-      {sucesso && (
+      {salvo && (
         <Mensagem tipo="sucesso">
-          Chamado salvo! Voltando para a lista...
+          Chamado cadastrado! Voltando para a lista...
         </Mensagem>
       )}
 
       <FormChamado
+        key={formKey}
         categorias={categorias}
-        onSalvar={salvar}
-        textoBotao={enviando ? "Cadastrando..." : "Cadastrar chamado"}
-        mostrarStatus={false}
-        desabilitado={enviando}
+        onSalvar={handleSalvar}
+        textoBotao="Cadastrar chamado"
+        desabilitado={salvo}
       />
-    </>
+
+      <p style={{ marginTop: "1rem" }}>
+        <Link href="/" className="botao secundario">
+          Voltar
+        </Link>
+      </p>
+    </section>
   );
 }

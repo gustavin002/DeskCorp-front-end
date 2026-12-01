@@ -1,29 +1,35 @@
 "use client";
 
-import { useState, useEffect, useRef, Suspense } from "react";
+import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import FormChamado from "../../../../components/FormChamado/FormChamado";
-import Mensagem from "../../../../components/Mensagem/Mensagem.js";
+import Mensagem from "../../../../components/Mensagem/Mensagem";
 import {
   chamados,
   categorias,
   atualizarChamado,
 } from "../../../../dados/exemplo.js";
 
-function EditarChamadoConteudo() {
+export default function EditarChamado() {
   const { id } = useParams();
   const router = useRouter();
-  const [sucesso, setSucesso] = useState(false);
-  const [erro, setErro] = useState("");
-  const [enviando, setEnviando] = useState(false);
+  const [salvo, setSalvo] = useState(false);
+  const [formKey, setFormKey] = useState(0);
   const timerRef = useRef(null);
 
   useEffect(() => {
+    setSalvo(false);
+
     return () => {
-      if (timerRef.current) clearTimeout(timerRef.current);
+      if (timerRef.current) {
+        clearTimeout(timerRef.current);
+        timerRef.current = null;
+      }
+      setSalvo(false);
+      setFormKey((k) => k + 1);
     };
-  }, []);
+  }, [id]);
 
   const chamado = chamados.find((c) => String(c.id) === String(id));
 
@@ -40,58 +46,42 @@ function EditarChamadoConteudo() {
     );
   }
 
-  async function salvar(valores) {
-    if (enviando) return;
+  function handleSalvar(dados) {
+    if (salvo) return;
 
-    setErro("");
-    setSucesso(false);
-    setEnviando(true);
-
-    try {
-      await new Promise((resolve) => setTimeout(resolve, 400));
-      atualizarChamado(chamado.id, valores);
-
-      setSucesso(true);
-      timerRef.current = setTimeout(
-        () => router.push(`/chamados/${chamado.id}`),
-        1200
-      );
-    } catch (err) {
-      setErro(err.message || "Não foi possível salvar as alterações.");
-      setEnviando(false);
-    }
+    atualizarChamado(chamado.id, dados);
+    setSalvo(true);
+    timerRef.current = setTimeout(
+      () => router.push(`/chamados/${chamado.id}`),
+      1200
+    );
   }
 
   return (
-    <>
+    <section>
       <h1>Editar chamado</h1>
-      <p style={{ marginBottom: "1rem" }}>
+
+      {salvo && (
+        <Mensagem tipo="sucesso">
+          Alterações salvas! Voltando para o chamado...
+        </Mensagem>
+      )}
+
+      <FormChamado
+        key={`${chamado.id}-${formKey}`}
+        valoresIniciais={chamado}
+        categorias={categorias}
+        onSalvar={handleSalvar}
+        textoBotao="Salvar alterações"
+        mostrarStatus
+        desabilitado={salvo}
+      />
+
+      <p style={{ marginTop: "1rem" }}>
         <Link href={`/chamados/${chamado.id}`} className="botao secundario">
           Voltar
         </Link>
       </p>
-
-      {erro && <Mensagem tipo="erro">{erro}</Mensagem>}
-      {sucesso && (
-        <Mensagem tipo="sucesso">Alterações salvas! Voltando...</Mensagem>
-      )}
-
-      <FormChamado
-        valoresIniciais={chamado}
-        categorias={categorias}
-        onSalvar={salvar}
-        textoBotao={enviando ? "Salvando..." : "Salvar alterações"}
-        mostrarStatus={true}
-        desabilitado={enviando}
-      />
-    </>
-  );
-}
-
-export default function EditarChamado() {
-  return (
-    <Suspense fallback={<p>Carregando chamado...</p>}>
-      <EditarChamadoConteudo />
-    </Suspense>
+    </section>
   );
 }
