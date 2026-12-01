@@ -1,65 +1,113 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import {
+  emailValido,
+  entrarUsuario,
+  sairUsuario,
+  obterUsuarioLogado,
+  assinarMudancaUsuario,
+} from "../../dados/exemplo.js";
 import styles from "./page.module.css";
-
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export default function Login() {
   const router = useRouter();
+  const [usuario, setUsuario] = useState(null);
 
   const [email, setEmail] = useState("");
   const [senha, setSenha] = useState("");
-
   const [erro, setErro] = useState("");
+  const [sucesso, setSucesso] = useState("");
   const [enviando, setEnviando] = useState(false);
+  const timerRef = useRef(null);
+
+  useEffect(() => {
+    setUsuario(obterUsuarioLogado());
+    setEnviando(false);
+    setErro("");
+    setSucesso("");
+
+    const cancelar = assinarMudancaUsuario(setUsuario);
+
+    return () => {
+      cancelar();
+      if (timerRef.current) {
+        clearTimeout(timerRef.current);
+        timerRef.current = null;
+      }
+    };
+  }, []);
 
   async function handleSubmit(e) {
     e.preventDefault();
     setErro("");
+    setSucesso("");
 
     if (!email.trim() || !senha) {
-      setErro("Informe o e-mail e a senha.");
+      setErro("Preencha o e-mail e a senha.");
       return;
     }
 
-    if (!EMAIL_REGEX.test(email.trim())) {
-      setErro("Informe um e-mail válido.");
+    if (!emailValido(email)) {
+      setErro("Informe um e-mail válido (com caracteres antes e depois do @).");
       return;
     }
 
     setEnviando(true);
 
-    const credenciais = {
-      email: email.trim().toLowerCase(),
-      senha,
-    };
-
     try {
-      await new Promise((resolve) => setTimeout(resolve, 500));
-      console.log("Credenciais prontas para o back-end:", credenciais);
-
-      router.push("/");
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      entrarUsuario(email, senha);
+      setSucesso("Login realizado com sucesso! Redirecionando...");
+      timerRef.current = setTimeout(() => router.push("/"), 800);
     } catch (err) {
-      setErro(err.message || "Não foi possível entrar. Tente novamente.");
-    } finally {
+      setErro(err.message || "Não foi possível entrar.");
       setEnviando(false);
     }
+  }
+
+  if (usuario && !sucesso) {
+    return (
+      <section className={styles.container}>
+        <h1>Você já está conectado</h1>
+        <p className={styles.subtitulo}>
+          Logado como <strong>{usuario.nome}</strong> ({usuario.email}).
+        </p>
+        <div className={styles.acoes}>
+          <Link href="/" className="botao">
+            Ir para chamados
+          </Link>
+          <button
+            type="button"
+            className="botao secundario"
+            onClick={sairUsuario}
+          >
+            Sair da conta
+          </button>
+        </div>
+      </section>
+    );
   }
 
   return (
     <section className={styles.container}>
       <h1>Entrar</h1>
       <p className={styles.subtitulo}>
-        Acesse sua conta para gerenciar seus chamados de TI.
+        Acesse sua conta para cadastrar, editar e excluir chamados e categorias.
       </p>
 
       <form onSubmit={handleSubmit} className={styles.formulario} noValidate>
         {erro && (
           <p className={styles.alertaErro} role="alert">
             {erro}
+          </p>
+        )}
+
+        {sucesso && (
+          <p className={styles.alertaSucesso} role="status">
+            {sucesso}
           </p>
         )}
 
@@ -71,7 +119,7 @@ export default function Login() {
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            placeholder="seu@email.com"
+            placeholder="maria@empresa.com"
             autoComplete="email"
             required
           />
@@ -85,7 +133,7 @@ export default function Login() {
             type="password"
             value={senha}
             onChange={(e) => setSenha(e.target.value)}
-            placeholder="Digite sua senha"
+            placeholder="Sua senha"
             autoComplete="current-password"
             required
           />
@@ -101,7 +149,7 @@ export default function Login() {
         </div>
 
         <p className={styles.rodape}>
-          Ainda não tem uma conta? <Link href="/cadastro">Cadastre-se</Link>
+          Ainda não tem uma conta? <Link href="/cadastro">Criar conta</Link>
         </p>
       </form>
     </section>

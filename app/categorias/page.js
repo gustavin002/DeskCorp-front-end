@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import {
   categorias,
@@ -8,10 +8,13 @@ import {
   atualizarCategoria,
   excluirCategoria,
   capitalizarPrimeiraLetra,
+  obterUsuarioLogado,
+  assinarMudancaUsuario,
 } from "../../dados/exemplo.js";
 import styles from "./page.module.css";
 
 export default function Categorias() {
+  const [usuario, setUsuario] = useState(null);
   const [lista, setLista] = useState([...categorias]);
   const [nome, setNome] = useState("");
   const [editandoId, setEditandoId] = useState(null);
@@ -20,8 +23,15 @@ export default function Categorias() {
   const [sucesso, setSucesso] = useState("");
   const [salvando, setSalvando] = useState(false);
 
+  useEffect(() => {
+    setUsuario(obterUsuarioLogado());
+    return assinarMudancaUsuario(setUsuario);
+  }, []);
+
   async function handleSubmit(e) {
     e.preventDefault();
+    if (!usuario) return;
+
     setErro("");
     setSucesso("");
 
@@ -68,6 +78,7 @@ export default function Categorias() {
   }
 
   function iniciarEdicao(categoria) {
+    if (!usuario) return;
     setErro("");
     setSucesso("");
     setEditandoId(categoria.id);
@@ -81,6 +92,7 @@ export default function Categorias() {
   }
 
   async function handleExcluir(id) {
+    if (!usuario) return;
     if (!window.confirm("Excluir esta categoria?")) return;
 
     setErro("");
@@ -109,58 +121,60 @@ export default function Categorias() {
         </Link>
       </div>
 
-      <form onSubmit={handleSubmit} className={styles.formulario} noValidate>
-        <h2 className={styles.subtitulo}>
-          {editandoId !== null ? "Editar categoria" : "Nova categoria"}
-        </h2>
+      {usuario && (
+        <form onSubmit={handleSubmit} className={styles.formulario} noValidate>
+          <h2 className={styles.subtitulo}>
+            {editandoId !== null ? "Editar categoria" : "Nova categoria"}
+          </h2>
 
-        {erro && (
-          <p className={styles.alertaErro} role="alert">
-            {erro}
-          </p>
-        )}
+          {erro && (
+            <p className={styles.alertaErro} role="alert">
+              {erro}
+            </p>
+          )}
 
-        {sucesso && (
-          <p className={styles.alertaSucesso} role="status">
-            {sucesso}
-          </p>
-        )}
+          {sucesso && (
+            <p className={styles.alertaSucesso} role="status">
+              {sucesso}
+            </p>
+          )}
 
-        <div className={styles.linhaForm}>
-          <div className={styles.campo}>
-            <label htmlFor="nome-categoria">Nome da categoria</label>
-            <input
-              id="nome-categoria"
-              name="nome"
-              type="text"
-              value={nome}
-              onChange={(e) => setNome(e.target.value)}
-              placeholder="Ex.: Rede, Hardware, Software..."
-              required
-            />
-          </div>
+          <div className={styles.linhaForm}>
+            <div className={styles.campo}>
+              <label htmlFor="nome-categoria">Nome da categoria</label>
+              <input
+                id="nome-categoria"
+                name="nome"
+                type="text"
+                value={nome}
+                onChange={(e) => setNome(e.target.value)}
+                placeholder="Ex.: Rede, Hardware, Software..."
+                required
+              />
+            </div>
 
-          <div className={styles.acoesForm}>
-            <button type="submit" className="botao" disabled={salvando}>
-              {salvando
-                ? "Salvando..."
-                : editandoId !== null
-                  ? "Salvar"
-                  : "Adicionar"}
-            </button>
-
-            {editandoId !== null && (
-              <button
-                type="button"
-                className="botao secundario"
-                onClick={cancelarEdicao}
-              >
-                Cancelar
+            <div className={styles.acoesForm}>
+              <button type="submit" className="botao" disabled={salvando}>
+                {salvando
+                  ? "Salvando..."
+                  : editandoId !== null
+                    ? "Salvar"
+                    : "Adicionar"}
               </button>
-            )}
+
+              {editandoId !== null && (
+                <button
+                  type="button"
+                  className="botao secundario"
+                  onClick={cancelarEdicao}
+                >
+                  Cancelar
+                </button>
+              )}
+            </div>
           </div>
-        </div>
-      </form>
+        </form>
+      )}
 
       <section aria-label="Lista de categorias">
         {lista.length === 0 ? (
@@ -170,22 +184,24 @@ export default function Categorias() {
             {lista.map((cat) => (
               <li key={cat.id} className={styles.item}>
                 <span className={styles.nomeItem}>{cat.nome}</span>
-                <div className={styles.acoesItem}>
-                  <button
-                    type="button"
-                    className={`botao secundario ${styles.botaoCompacto}`}
-                    onClick={() => iniciarEdicao(cat)}
-                  >
-                    Editar
-                  </button>
-                  <button
-                    type="button"
-                    className={`botao perigo ${styles.botaoCompacto}`}
-                    onClick={() => handleExcluir(cat.id)}
-                  >
-                    Excluir
-                  </button>
-                </div>
+                {usuario && (
+                  <div className={styles.acoesItem}>
+                    <button
+                      type="button"
+                      className={`botao secundario ${styles.botaoCompacto}`}
+                      onClick={() => iniciarEdicao(cat)}
+                    >
+                      Editar
+                    </button>
+                    <button
+                      type="button"
+                      className={`botao perigo ${styles.botaoCompacto}`}
+                      onClick={() => handleExcluir(cat.id)}
+                    >
+                      Excluir
+                    </button>
+                  </div>
+                )}
               </li>
             ))}
           </ul>

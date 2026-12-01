@@ -10,16 +10,23 @@ import {
   formatarData,
   rotulosPrioridade,
   capitalizarPrimeiraLetra,
+  obterUsuarioLogado,
+  assinarMudancaUsuario,
 } from "../../../dados/exemplo.js";
 
 export default function DetalheChamado() {
   const { id } = useParams();
   const router = useRouter();
+  const [usuario, setUsuario] = useState(null);
   const [idExcluido, setIdExcluido] = useState(null);
   const timerRef = useRef(null);
 
   useEffect(() => {
+    setUsuario(obterUsuarioLogado());
+    const cancelar = assinarMudancaUsuario(setUsuario);
+
     return () => {
+      cancelar();
       if (timerRef.current) clearTimeout(timerRef.current);
     };
   }, []);
@@ -48,6 +55,7 @@ export default function DetalheChamado() {
   }
 
   function handleExcluir() {
+    if (!usuario) return;
     if (!window.confirm("Excluir este chamado?")) return;
 
     excluirChamado(chamado.id);
@@ -84,12 +92,20 @@ export default function DetalheChamado() {
         Aberto por {chamado.aberto_por} em {formatarData(chamado.criado_em)}
       </p>
       <p style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem" }}>
-        <Link href={`/chamados/${chamado.id}/editar`} className="botao">
-          Editar
-        </Link>
-        <button type="button" className="botao perigo" onClick={handleExcluir}>
-          Excluir
-        </button>
+        {usuario && (
+          <>
+            <Link href={`/chamados/${chamado.id}/editar`} className="botao">
+              Editar
+            </Link>
+            <button
+              type="button"
+              className="botao perigo"
+              onClick={handleExcluir}
+            >
+              Excluir
+            </button>
+          </>
+        )}
         <Link href="/" className="botao secundario">
           Voltar
         </Link>

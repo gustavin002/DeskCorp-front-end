@@ -9,19 +9,28 @@ import {
   chamados,
   categorias,
   atualizarChamado,
+  obterUsuarioLogado,
+  assinarMudancaUsuario,
 } from "../../../../dados/exemplo.js";
 
 export default function EditarChamado() {
   const { id } = useParams();
   const router = useRouter();
+  const [usuario, setUsuario] = useState(null);
+  const [carregando, setCarregando] = useState(true);
   const [salvo, setSalvo] = useState(false);
   const [formKey, setFormKey] = useState(0);
   const timerRef = useRef(null);
 
   useEffect(() => {
+    setUsuario(obterUsuarioLogado());
+    setCarregando(false);
     setSalvo(false);
 
+    const cancelar = assinarMudancaUsuario(setUsuario);
+
     return () => {
+      cancelar();
       if (timerRef.current) {
         clearTimeout(timerRef.current);
         timerRef.current = null;
@@ -30,6 +39,29 @@ export default function EditarChamado() {
       setFormKey((k) => k + 1);
     };
   }, [id]);
+
+  if (carregando) {
+    return <p>Carregando...</p>;
+  }
+
+  if (!usuario) {
+    return (
+      <section>
+        <h1>Editar chamado</h1>
+        <Mensagem tipo="erro">
+          Você precisa estar logado para editar um chamado.
+        </Mensagem>
+        <p style={{ display: "flex", gap: "0.5rem", marginTop: "1rem" }}>
+          <Link href="/login" className="botao">
+            Entrar
+          </Link>
+          <Link href={`/chamados/${id}`} className="botao secundario">
+            Voltar
+          </Link>
+        </p>
+      </section>
+    );
+  }
 
   const chamado = chamados.find((c) => String(c.id) === String(id));
 

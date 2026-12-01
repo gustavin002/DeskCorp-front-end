@@ -1,38 +1,124 @@
 .cabecalho {
-    background: var(--tinta);
-}
-
-.interno {
+    width: 100%;
+    border-bottom: 1px solid var(--borda, #e2e8f0);
+    background: var(--fundo-card, #ffffff);
+    margin-bottom: 1.5rem;
+  }
+  
+  .conteudo {
     max-width: 960px;
     margin: 0 auto;
     padding: 0.75rem 1rem;
     display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem 1.5rem;
     align-items: center;
     justify-content: space-between;
-}
-
-.logo {
-    color: #fff;
-    font-weight: 700;
-    font-size: 1.2rem;
-    text-decoration: none;
-}
-
-.menu {
+    gap: 1rem;
+  }
+  
+  .esquerda {
     display: flex;
-    flex-wrap: wrap;
-    gap: 0.25rem 1rem;
-}
-
-.menu a {
-    color: #cfe8f0;
+    align-items: center;
+    gap: 1.5rem;
+    min-width: 0;
+  }
+  
+  .marca {
+    font-size: 1.15rem;
+    font-weight: 700;
     text-decoration: none;
-    padding: 0.25rem 0;
-}
-
-.menu a:hover {
-    color: #fff;
-    text-decoration: underline;
-}
+    color: var(--texto, #0f172a);
+    white-space: nowrap;
+  }
+  
+  .nav {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+  
+  .conta {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    flex-shrink: 0;
+  }
+  
+  .link {
+    display: inline-flex;
+    align-items: center;
+    text-decoration: none;
+    color: var(--texto, #334155);
+    font-size: 0.95rem;
+    font-weight: 500;
+    white-space: nowrap;
+    padding: 0.35rem 0.25rem;
+  }
+  
+  .link:hover {
+    color: var(--primaria, #2563eb);
+  }
+  
+  .usuario {
+    color: var(--suave, #64748b);
+    font-size: 0.9rem;
+    white-space: nowrap;
+  }
+  
+  .botaoPrimario,
+  .botaoSecundario {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.45rem 0.9rem;
+    border-radius: 6px;
+    font-size: 0.9rem;
+    font-weight: 500;
+    line-height: 1.2;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  
+  .botaoPrimario {
+    background: var(--primaria, #2563eb);
+    color: #ffffff;
+    border: 1px solid var(--primaria, #2563eb);
+  }
+  
+  .botaoPrimario:hover {
+    opacity: 0.9;
+  }
+  
+  .botaoSecundario {
+    background: transparent;
+    color: var(--texto, #334155);
+    border: 1px solid var(--borda, #cbd5e1);
+  }
+  
+  .botaoSecundario:hover {
+    background: #f1f5f9;
+  }
+  
+  @media (max-width: 720px) {
+    .conteudo {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 0.75rem;
+    }
+  
+    .esquerda {
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+    }
+  
+    .nav {
+      flex-wrap: wrap;
+    }
+  
+    .conta {
+      justify-content: flex-end;
+      border-top: 1px solid var(--borda, #e2e8f0);
+      padding-top: 0.65rem;
+    }
+  }

@@ -108,6 +108,10 @@ export function capitalizarPrimeiraLetra(texto) {
   return limpo.charAt(0).toUpperCase() + limpo.slice(1);
 }
 
+export function emailValido(email) {
+  return /^[^\s@]+@[^\s@]+$/.test(String(email || "").trim());
+}
+
 export function formatarData(iso) {
   return new Date(iso).toLocaleString("pt-BR", {
     dateStyle: "short",
@@ -115,6 +119,151 @@ export function formatarData(iso) {
     timeZone: "America/Sao_Paulo",
   });
 }
+
+// --- Usuários e sessão (sem arquivo extra) ---
+
+const CHAVE_USUARIOS = "chamados_ti_usuarios";
+const CHAVE_SESSAO = "chamados_ti_sessao";
+const ouvintesAuth = new Set();
+
+const usuariosIniciais = [
+  {
+    id: 1,
+    nome: "Marina Souza",
+    email: "marina@empresa.com",
+    senha: "123456",
+  },
+];
+
+function notificarAuth(usuario) {
+  ouvintesAuth.forEach((fn) => fn(usuario));
+}
+
+function carregarUsuarios() {
+  if (typeof window === "undefined") return [...usuariosIniciais];
+  try {
+    const salvos = window.localStorage.getItem(CHAVE_USUARIOS);
+    if (!salvos) return [...usuariosIniciais];
+    const lista = JSON.parse(salvos);
+    return Array.isArray(lista) && lista.length > 0
+      ? lista
+      : [...usuariosIniciais];
+  } catch {
+    return [...usuariosIniciais];
+  }
+}
+
+function salvarUsuarios(lista) {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(CHAVE_USUARIOS, JSON.stringify(lista));
+  } catch {
+    // Ignora caso o navegador bloqueie o armazenamento local
+  }
+}
+
+export function obterUsuarioLogado() {
+  if (typeof window === "undefined") return null;
+  try {
+    const salvo = window.localStorage.getItem(CHAVE_SESSAO);
+    return salvo ? JSON.parse(salvo) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function assinarMudancaUsuario(callback) {
+  ouvintesAuth.add(callback);
+
+  function aoMudarStorage(e) {
+    if (e.key === CHAVE_SESSAO) {
+      callback(obterUsuarioLogado());
+    }
+  }
+
+  if (typeof window !== "undefined") {
+    window.addEventListener("storage", aoMudarStorage);
+  }
+
+  return () => {
+    ouvintesAuth.delete(callback);
+    if (typeof window !== "undefined") {
+      window.removeEventListener("storage", aoMudarStorage);
+    }
+  };
+}
+
+export function cadastrarUsuario({ nome, email, senha }) {
+  const lista = carregarUsuarios();
+  const emailLimpo = String(email).trim().toLowerCase();
+
+  if (lista.some((u) => u.email.toLowerCase() === emailLimpo)) {
+    throw new Error("Já existe uma conta cadastrada com este e-mail.");
+  }
+
+  const proximoId =
+    lista.length > 0 ? Math.max(...lista.map((u) => u.id)) + 1 : 1;
+
+  const novoUsuario = {
+    id: proximoId,
+    nome: capitalizarPrimeiraLetra(nome),
+    email: emailLimpo,
+    senha,
+  };
+
+  lista.push(novoUsuario);
+  salvarUsuarios(lista);
+
+  return {
+    id: novoUsuario.id,
+    nome: novoUsuario.nome,
+    email: novoUsuario.email,
+  };
+}
+
+export function entrarUsuario(email, senha) {
+  const lista = carregarUsuarios();
+  const emailLimpo = String(email).trim().toLowerCase();
+
+  const encontrado = lista.find(
+    (u) => u.email.toLowerCase() === emailLimpo && u.senha === senha
+  );
+
+  if (!encontrado) {
+    throw new Error("E-mail ou senha incorretos.");
+  }
+
+  const sessao = {
+    id: encontrado.id,
+    nome: encontrado.nome,
+    email: encontrado.email,
+  };
+
+  if (typeof window !== "undefined") {
+    try {
+      window.localStorage.setItem(CHAVE_SESSAO, JSON.stringify(sessao));
+    } catch {
+      // Ignora
+    }
+  }
+
+  notificarAuth(sessao);
+  return sessao;
+}
+
+export function sairUsuario() {
+  if (typeof window !== "undefined") {
+    try {
+      window.localStorage.removeItem(CHAVE_SESSAO);
+    } catch {
+      // Ignora
+    }
+  }
+
+  notificarAuth(null);
+}
+
+// --- Chamados ---
 
 export function adicionarChamado(dados) {
   const proximoId = proximoChamadoId++;
@@ -129,7 +278,7 @@ export function adicionarChamado(dados) {
     status: "aberto",
     categoria_id: categoriaId,
     categoria: categoriaObj ? categoriaObj.nome : "Sem categoria",
-    aberto_por: "Usuário logado",
+    aberto_por: dados.aberto_por || "Usuário logado",
     criado_em: new Date().toISOString(),
   };
 
@@ -164,6 +313,8 @@ export function excluirChamado(id) {
   chamados.splice(indice, 1);
   return true;
 }
+
+// --- Categorias ---
 
 export function adicionarCategoria(nome) {
   const nomeFormatado = capitalizarPrimeiraLetra(nome);
