@@ -4,6 +4,7 @@ import {
   prioridades,
   rotulosPrioridade,
   statusLista,
+  capitalizarPrimeiraLetra,
 } from "../../dados/exemplo.js";
 import styles from "./FormChamado.module.css";
 
@@ -62,10 +63,19 @@ export default function FormChamado({
     const novosErros = validar(valores, mostrarStatus);
     setErros(novosErros);
     if (Object.keys(novosErros).length === 0) {
+      const tituloFormatado = capitalizarPrimeiraLetra(valores.titulo);
+      const descricaoFormatada = capitalizarPrimeiraLetra(valores.descricao);
+
+      setValores((anterior) => ({
+        ...anterior,
+        titulo: tituloFormatado,
+        descricao: descricaoFormatada,
+      }));
+
       onSalvar({
         ...valores,
-        titulo: valores.titulo.trim(),
-        descricao: valores.descricao.trim(),
+        titulo: tituloFormatado,
+        descricao: descricaoFormatada,
         categoria_id: Number(valores.categoria_id),
         status: mostrarStatus ? valores.status : "aberto",
       });
@@ -128,7 +138,7 @@ export default function FormChamado({
             >
               {prioridades.map((p) => (
                 <option key={p} value={p}>
-                  {rotulosPrioridade[p] || p}
+                  {capitalizarPrimeiraLetra(rotulosPrioridade[p] || p)}
                 </option>
               ))}
             </select>
@@ -141,7 +151,7 @@ export default function FormChamado({
             <select name="status" value={valores.status} onChange={mudar}>
               {statusLista.map((s) => (
                 <option key={s} value={s}>
-                  {s}
+                  {capitalizarPrimeiraLetra(s)}
                 </option>
               ))}
             </select>
@@ -160,7 +170,7 @@ export default function FormChamado({
           >
             {prioridades.map((p) => (
               <option key={p} value={p}>
-                {rotulosPrioridade[p] || p}
+                {capitalizarPrimeiraLetra(rotulosPrioridade[p] || p)}
               </option>
             ))}
           </select>

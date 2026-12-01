@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { capitalizarPrimeiraLetra } from "../../dados/exemplo.js";
 import styles from "./page.module.css";
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -21,7 +22,9 @@ export default function Cadastro() {
     setErro("");
     setSucesso("");
 
-    if (!nome.trim() || !email.trim() || !senha || !confirmarSenha) {
+    const nomeFormatado = capitalizarPrimeiraLetra(nome);
+
+    if (!nomeFormatado || !email.trim() || !senha || !confirmarSenha) {
       setErro("Preencha todos os campos obrigatórios.");
       return;
     }
@@ -44,7 +47,7 @@ export default function Cadastro() {
     setEnviando(true);
 
     const novoUsuario = {
-      nome: nome.trim(),
+      nome: nomeFormatado,
       email: email.trim().toLowerCase(),
       senha,
     };

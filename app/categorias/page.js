@@ -7,6 +7,7 @@ import {
   adicionarCategoria,
   atualizarCategoria,
   excluirCategoria,
+  capitalizarPrimeiraLetra,
 } from "../../dados/exemplo.js";
 import styles from "./page.module.css";
 
@@ -24,16 +25,16 @@ export default function Categorias() {
     setErro("");
     setSucesso("");
 
-    const nomeLimpo = nome.trim();
+    const nomeFormatado = capitalizarPrimeiraLetra(nome);
 
-    if (!nomeLimpo) {
+    if (!nomeFormatado) {
       setErro("Informe o nome da categoria.");
       return;
     }
 
     const jaExiste = lista.some(
       (cat) =>
-        cat.nome.toLowerCase() === nomeLimpo.toLowerCase() &&
+        cat.nome.toLowerCase() === nomeFormatado.toLowerCase() &&
         cat.id !== editandoId
     );
 
@@ -48,12 +49,12 @@ export default function Categorias() {
       await new Promise((resolve) => setTimeout(resolve, 300));
 
       if (editandoId !== null) {
-        atualizarCategoria(editandoId, nomeLimpo);
+        atualizarCategoria(editandoId, nomeFormatado);
         setLista([...categorias]);
         setSucesso("Categoria atualizada com sucesso.");
         setEditandoId(null);
       } else {
-        adicionarCategoria(nomeLimpo);
+        adicionarCategoria(nomeFormatado);
         setLista([...categorias]);
         setSucesso("Categoria criada com sucesso.");
       }

@@ -9,6 +9,7 @@ import {
   excluirChamado,
   formatarData,
   rotulosPrioridade,
+  capitalizarPrimeiraLetra,
 } from "../../../dados/exemplo.js";
 
 export default function DetalheChamado() {
@@ -69,9 +70,11 @@ export default function DetalheChamado() {
         }}
       >
         <span className={`etiqueta ${chamado.prioridade}`}>
-          prioridade {prioridadeTexto}
+          Prioridade {prioridadeTexto}
         </span>
-        <span className="etiqueta status">{chamado.status}</span>
+        <span className="etiqueta status">
+          {capitalizarPrimeiraLetra(chamado.status)}
+        </span>
         <span className="etiqueta status">{chamado.categoria}</span>
       </p>
       <p style={{ marginBottom: "1rem", maxWidth: "65ch" }}>

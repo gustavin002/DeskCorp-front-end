@@ -101,6 +101,13 @@ export const rotulosPrioridade = {
 
 export const statusLista = ["aberto", "em andamento", "resolvido"];
 
+export function capitalizarPrimeiraLetra(texto) {
+  if (!texto) return "";
+  const limpo = String(texto).trim();
+  if (!limpo) return "";
+  return limpo.charAt(0).toUpperCase() + limpo.slice(1);
+}
+
 export function formatarData(iso) {
   return new Date(iso).toLocaleString("pt-BR", {
     dateStyle: "short",
@@ -116,8 +123,8 @@ export function adicionarChamado(dados) {
 
   const novoChamado = {
     id: proximoId,
-    titulo: dados.titulo.trim(),
-    descricao: dados.descricao.trim(),
+    titulo: capitalizarPrimeiraLetra(dados.titulo),
+    descricao: capitalizarPrimeiraLetra(dados.descricao),
     prioridade: dados.prioridade,
     status: "aberto",
     categoria_id: categoriaId,
@@ -139,8 +146,8 @@ export function atualizarChamado(id, dados) {
 
   const atualizado = {
     ...chamados[indice],
-    titulo: dados.titulo.trim(),
-    descricao: dados.descricao.trim(),
+    titulo: capitalizarPrimeiraLetra(dados.titulo),
+    descricao: capitalizarPrimeiraLetra(dados.descricao),
     prioridade: dados.prioridade,
     status: dados.status,
     categoria_id: categoriaId,
@@ -159,24 +166,24 @@ export function excluirChamado(id) {
 }
 
 export function adicionarCategoria(nome) {
-  const nomeLimpo = nome.trim();
+  const nomeFormatado = capitalizarPrimeiraLetra(nome);
   const proximoId = proximoCategoriaId++;
 
-  const novaCategoria = { id: proximoId, nome: nomeLimpo };
+  const novaCategoria = { id: proximoId, nome: nomeFormatado };
   categorias.push(novaCategoria);
   return novaCategoria;
 }
 
 export function atualizarCategoria(id, nome) {
-  const nomeLimpo = nome.trim();
+  const nomeFormatado = capitalizarPrimeiraLetra(nome);
   const indice = categorias.findIndex((c) => c.id === Number(id));
   if (indice === -1) return null;
 
-  categorias[indice] = { ...categorias[indice], nome: nomeLimpo };
+  categorias[indice] = { ...categorias[indice], nome: nomeFormatado };
 
   chamados.forEach((c) => {
     if (c.categoria_id === Number(id)) {
-      c.categoria = nomeLimpo;
+      c.categoria = nomeFormatado;
     }
   });
 
