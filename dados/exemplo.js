@@ -120,8 +120,6 @@ export function formatarData(iso) {
   });
 }
 
-// --- Usuários e sessão (sem arquivo extra) ---
-
 const CHAVE_USUARIOS = "chamados_ti_usuarios";
 const CHAVE_SESSAO = "chamados_ti_sessao";
 const ouvintesAuth = new Set();
@@ -158,7 +156,6 @@ function salvarUsuarios(lista) {
   try {
     window.localStorage.setItem(CHAVE_USUARIOS, JSON.stringify(lista));
   } catch {
-    // Ignora caso o navegador bloqueie o armazenamento local
   }
 }
 
@@ -243,7 +240,6 @@ export function entrarUsuario(email, senha) {
     try {
       window.localStorage.setItem(CHAVE_SESSAO, JSON.stringify(sessao));
     } catch {
-      // Ignora
     }
   }
 
@@ -256,14 +252,11 @@ export function sairUsuario() {
     try {
       window.localStorage.removeItem(CHAVE_SESSAO);
     } catch {
-      // Ignora
     }
   }
 
   notificarAuth(null);
 }
-
-// --- Chamados ---
 
 export function adicionarChamado(dados) {
   const proximoId = proximoChamadoId++;
@@ -313,8 +306,6 @@ export function excluirChamado(id) {
   chamados.splice(indice, 1);
   return true;
 }
-
-// --- Categorias ---
 
 export function adicionarCategoria(nome) {
   const nomeFormatado = capitalizarPrimeiraLetra(nome);

@@ -14,10 +14,16 @@
     flex-direction: column;
     gap: 0.3rem;
     font-weight: 600;
+}
+
+.linha label {
     flex: 1 1 180px;
 }
 
-.form input, .form textarea, .form select {
+.form input,
+.form textarea,
+.form select {
+    box-sizing: border-box;
     font: inherit;
     font-weight: 400;
     padding: 0.55rem;
@@ -29,6 +35,7 @@
 
 .form button {
     align-self: flex-start;
+    margin-top: 0.5rem;
 }
 
 .linha {
