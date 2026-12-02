@@ -3,37 +3,43 @@
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import Mensagem from "../../../components/Mensagem/Mensagem";
+import { useSessao } from "@/lib/sessao";
+import { buscarChamado, excluirChamado } from "@/lib/banco";
+import Mensagem from "@/components/Mensagem/Mensagem";
 import {
-  chamados,
-  excluirChamado,
   formatarData,
   rotulosPrioridade,
   capitalizarPrimeiraLetra,
-  obterUsuarioLogado,
-  assinarMudancaUsuario,
-} from "../../../dados/exemplo.js";
+} from "@/dados/exemplo";
 
 export default function DetalheChamado() {
   const { id } = useParams();
   const router = useRouter();
-  const [usuario, setUsuario] = useState(null);
-  const [idExcluido, setIdExcluido] = useState(null);
+  const { usuario } = useSessao();
+
+  const [chamado, setChamado] = useState(null);
+  const [carregando, setCarregando] = useState(true);
+  const [erro, setErro] = useState("");
+  const [excluido, setExcluido] = useState(false);
+  const [excluindo, setExcluindo] = useState(false);
   const timerRef = useRef(null);
 
   useEffect(() => {
-    setUsuario(obterUsuarioLogado());
-    const cancelar = assinarMudancaUsuario(setUsuario);
+    buscarChamado(id)
+      .then((encontrado) => setChamado(encontrado))
+      .catch((e) => setErro(e.message || "Chamado não encontrado."))
+      .finally(() => setCarregando(false));
 
     return () => {
-      cancelar();
       if (timerRef.current) clearTimeout(timerRef.current);
     };
-  }, []);
+  }, [id]);
 
-  const chamado = chamados.find((c) => String(c.id) === String(id));
+  if (carregando) {
+    return <p>Carregando chamado...</p>;
+  }
 
-  if (!chamado && String(idExcluido) === String(id)) {
+  if (excluido) {
     return (
       <Mensagem tipo="sucesso">
         Chamado excluído! Voltando para a lista...
@@ -41,10 +47,10 @@ export default function DetalheChamado() {
     );
   }
 
-  if (!chamado) {
+  if (erro || !chamado) {
     return (
       <>
-        <Mensagem tipo="erro">Chamado não encontrado.</Mensagem>
+        <Mensagem tipo="erro">{erro || "Chamado não encontrado."}</Mensagem>
         <p style={{ marginTop: "1rem" }}>
           <Link href="/" className="botao secundario">
             Voltar para a lista
@@ -54,13 +60,19 @@ export default function DetalheChamado() {
     );
   }
 
-  function handleExcluir() {
-    if (!usuario) return;
+  async function handleExcluir() {
+    if (!usuario || excluindo) return;
     if (!window.confirm("Excluir este chamado?")) return;
 
-    excluirChamado(chamado.id);
-    setIdExcluido(chamado.id);
-    timerRef.current = setTimeout(() => router.push("/"), 1200);
+    setExcluindo(true);
+    try {
+      await excluirChamado(chamado.id);
+      setExcluido(true);
+      timerRef.current = setTimeout(() => router.push("/"), 1000);
+    } catch (e) {
+      setErro(e.message || "Não foi possível excluir o chamado.");
+      setExcluindo(false);
+    }
   }
 
   const prioridadeTexto =
@@ -101,8 +113,9 @@ export default function DetalheChamado() {
               type="button"
               className="botao perigo"
               onClick={handleExcluir}
+              disabled={excluindo}
             >
-              Excluir
+              {excluindo ? "Excluindo..." : "Excluir"}
             </button>
           </>
         )}

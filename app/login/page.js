@@ -1,89 +1,50 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import {
-  emailValido,
-  entrarUsuario,
-  sairUsuario,
-  obterUsuarioLogado,
-  assinarMudancaUsuario,
-} from "../../dados/exemplo.js";
+import { fazerLogin } from "@/lib/banco";
+import { useSessao, entrar, sair } from "@/lib/sessao";
 import styles from "./page.module.css";
 
 export default function Login() {
   const router = useRouter();
-  const [usuario, setUsuario] = useState(null);
+  const { usuario } = useSessao();
 
   const [email, setEmail] = useState("");
   const [senha, setSenha] = useState("");
   const [erro, setErro] = useState("");
-  const [sucesso, setSucesso] = useState("");
   const [enviando, setEnviando] = useState(false);
-  const timerRef = useRef(null);
-
-  useEffect(() => {
-    setUsuario(obterUsuarioLogado());
-    setEnviando(false);
-    setErro("");
-    setSucesso("");
-
-    const cancelar = assinarMudancaUsuario(setUsuario);
-
-    return () => {
-      cancelar();
-      if (timerRef.current) {
-        clearTimeout(timerRef.current);
-        timerRef.current = null;
-      }
-    };
-  }, []);
 
   async function handleSubmit(e) {
     e.preventDefault();
+    if (enviando) return;
+
     setErro("");
-    setSucesso("");
-
-    if (!email.trim() || !senha) {
-      setErro("Preencha o e-mail e a senha.");
-      return;
-    }
-
-    if (!emailValido(email)) {
-      setErro("Informe um e-mail válido (com caracteres antes e depois do @).");
-      return;
-    }
-
     setEnviando(true);
 
     try {
-      await new Promise((resolve) => setTimeout(resolve, 300));
-      entrarUsuario(email, senha);
-      setSucesso("Login realizado com sucesso! Redirecionando...");
-      timerRef.current = setTimeout(() => router.push("/"), 800);
+      const resposta = await fazerLogin({ email, senha });
+      entrar(resposta.token, resposta.nome);
+      router.replace("/");
     } catch (err) {
       setErro(err.message || "Não foi possível entrar.");
       setEnviando(false);
     }
   }
 
-  if (usuario && !sucesso) {
+  if (usuario) {
     return (
       <section className={styles.container}>
         <h1>Você já está conectado</h1>
         <p className={styles.subtitulo}>
-          Logado como <strong>{usuario.nome}</strong> ({usuario.email}).
+          Logado como <strong>{usuario.nome}</strong>.
         </p>
         <div className={styles.acoes}>
           <Link href="/" className="botao">
             Ir para chamados
           </Link>
-          <button
-            type="button"
-            className="botao secundario"
-            onClick={sairUsuario}
-          >
+          <button type="button" className="botao secundario" onClick={sair}>
             Sair da conta
           </button>
         </div>
@@ -102,12 +63,6 @@ export default function Login() {
         {erro && (
           <p className={styles.alertaErro} role="alert">
             {erro}
-          </p>
-        )}
-
-        {sucesso && (
-          <p className={styles.alertaSucesso} role="status">
-            {sucesso}
           </p>
         )}
 

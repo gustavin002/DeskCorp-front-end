@@ -1,26 +1,16 @@
 "use client";
 
-import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import {
-  obterUsuarioLogado,
-  assinarMudancaUsuario,
-  sairUsuario,
-} from "../../dados/exemplo.js";
+import { useSessao, sair } from "@/lib/sessao";
 import styles from "./Cabecalho.module.css";
 
 export default function Cabecalho() {
-  const [usuario, setUsuario] = useState(null);
+  const { usuario } = useSessao();
   const router = useRouter();
 
-  useEffect(() => {
-    setUsuario(obterUsuarioLogado());
-    return assinarMudancaUsuario(setUsuario);
-  }, []);
-
   function handleSair() {
-    sairUsuario();
+    sair();
     router.push("/");
   }
 

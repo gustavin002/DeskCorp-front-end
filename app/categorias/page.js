@@ -2,20 +2,19 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
+import { useSessao } from "@/lib/sessao";
 import {
-  categorias,
-  adicionarCategoria,
+  listarCategorias,
+  criarCategoria,
   atualizarCategoria,
   excluirCategoria,
-  capitalizarPrimeiraLetra,
-  obterUsuarioLogado,
-  assinarMudancaUsuario,
-} from "../../dados/exemplo.js";
+} from "@/lib/banco";
 import styles from "./page.module.css";
 
 export default function Categorias() {
-  const [usuario, setUsuario] = useState(null);
-  const [lista, setLista] = useState([...categorias]);
+  const { usuario } = useSessao();
+  const [lista, setLista] = useState([]);
+  const [carregando, setCarregando] = useState(true);
   const [nome, setNome] = useState("");
   const [editandoId, setEditandoId] = useState(null);
 
@@ -24,48 +23,33 @@ export default function Categorias() {
   const [salvando, setSalvando] = useState(false);
 
   useEffect(() => {
-    setUsuario(obterUsuarioLogado());
-    return assinarMudancaUsuario(setUsuario);
+    listarCategorias()
+      .then((dados) => setLista(dados))
+      .catch((e) =>
+        setErro(e.message || "Não foi possível carregar as categorias.")
+      )
+      .finally(() => setCarregando(false));
   }, []);
 
   async function handleSubmit(e) {
     e.preventDefault();
-    if (!usuario) return;
+    if (!usuario || salvando) return;
 
     setErro("");
     setSucesso("");
-
-    const nomeFormatado = capitalizarPrimeiraLetra(nome);
-
-    if (!nomeFormatado) {
-      setErro("Informe o nome da categoria.");
-      return;
-    }
-
-    const jaExiste = lista.some(
-      (cat) =>
-        cat.nome.toLowerCase() === nomeFormatado.toLowerCase() &&
-        cat.id !== editandoId
-    );
-
-    if (jaExiste) {
-      setErro("Já existe uma categoria com esse nome.");
-      return;
-    }
-
     setSalvando(true);
 
     try {
-      await new Promise((resolve) => setTimeout(resolve, 300));
-
       if (editandoId !== null) {
-        atualizarCategoria(editandoId, nomeFormatado);
-        setLista([...categorias]);
+        const atualizada = await atualizarCategoria(editandoId, { nome });
+        setLista((anterior) =>
+          anterior.map((cat) => (cat.id === editandoId ? atualizada : cat))
+        );
         setSucesso("Categoria atualizada com sucesso.");
         setEditandoId(null);
       } else {
-        adicionarCategoria(nomeFormatado);
-        setLista([...categorias]);
+        const nova = await criarCategoria({ nome });
+        setLista((anterior) => [...anterior, nova]);
         setSucesso("Categoria criada com sucesso.");
       }
 
@@ -99,8 +83,8 @@ export default function Categorias() {
     setSucesso("");
 
     try {
-      excluirCategoria(id);
-      setLista([...categorias]);
+      await excluirCategoria(id);
+      setLista((anterior) => anterior.filter((cat) => cat.id !== id));
 
       if (editandoId === id) {
         cancelarEdicao();
@@ -120,6 +104,12 @@ export default function Categorias() {
           Voltar
         </Link>
       </div>
+
+      {!usuario && erro && (
+        <p className={styles.alertaErro} role="alert">
+          {erro}
+        </p>
+      )}
 
       {usuario && (
         <form onSubmit={handleSubmit} className={styles.formulario} noValidate>
@@ -177,7 +167,9 @@ export default function Categorias() {
       )}
 
       <section aria-label="Lista de categorias">
-        {lista.length === 0 ? (
+        {carregando ? (
+          <p>Carregando categorias...</p>
+        ) : lista.length === 0 ? (
           <p className={styles.vazio}>Nenhuma categoria cadastrada.</p>
         ) : (
           <ul className={styles.lista}>

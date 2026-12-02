@@ -1,13 +1,9 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import {
-  capitalizarPrimeiraLetra,
-  emailValido,
-  cadastrarUsuario,
-} from "../../dados/exemplo.js";
+import { cadastrarUsuario } from "@/lib/banco";
 import styles from "./page.module.css";
 
 export default function Cadastro() {
@@ -19,44 +15,13 @@ export default function Cadastro() {
   const [confirmarSenha, setConfirmarSenha] = useState("");
 
   const [erro, setErro] = useState("");
-  const [sucesso, setSucesso] = useState("");
   const [enviando, setEnviando] = useState(false);
-  const timerRef = useRef(null);
-
-  useEffect(() => {
-    setEnviando(false);
-    setErro("");
-    setSucesso("");
-
-    return () => {
-      if (timerRef.current) {
-        clearTimeout(timerRef.current);
-        timerRef.current = null;
-      }
-    };
-  }, []);
 
   async function handleSubmit(e) {
     e.preventDefault();
+    if (enviando) return;
+
     setErro("");
-    setSucesso("");
-
-    const nomeFormatado = capitalizarPrimeiraLetra(nome);
-
-    if (!nomeFormatado || !email.trim() || !senha || !confirmarSenha) {
-      setErro("Preencha todos os campos obrigatórios.");
-      return;
-    }
-
-    if (!emailValido(email)) {
-      setErro("Informe um e-mail válido (com caracteres antes e depois do @).");
-      return;
-    }
-
-    if (senha.length < 6) {
-      setErro("A senha deve ter pelo menos 6 caracteres.");
-      return;
-    }
 
     if (senha !== confirmarSenha) {
       setErro("A senha e a confirmação de senha devem ser iguais.");
@@ -66,19 +31,8 @@ export default function Cadastro() {
     setEnviando(true);
 
     try {
-      await new Promise((resolve) => setTimeout(resolve, 400));
-      cadastrarUsuario({
-        nome: nomeFormatado,
-        email: email.trim().toLowerCase(),
-        senha,
-      });
-
-      setSucesso("Cadastro realizado com sucesso! Redirecionando para o login...");
-      setNome("");
-      setEmail("");
-      setSenha("");
-      setConfirmarSenha("");
-      timerRef.current = setTimeout(() => router.push("/login"), 1200);
+      await cadastrarUsuario({ nome, email, senha });
+      router.push("/login");
     } catch (err) {
       setErro(err.message || "Não foi possível concluir o cadastro.");
       setEnviando(false);
@@ -96,12 +50,6 @@ export default function Cadastro() {
         {erro && (
           <p className={styles.alertaErro} role="alert">
             {erro}
-          </p>
-        )}
-
-        {sucesso && (
-          <p className={styles.alertaSucesso} role="status">
-            {sucesso}
           </p>
         )}
 

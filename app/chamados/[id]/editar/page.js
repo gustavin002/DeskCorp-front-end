@@ -3,44 +3,43 @@
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import FormChamado from "../../../../components/FormChamado/FormChamado";
-import Mensagem from "../../../../components/Mensagem/Mensagem";
+import { useSessao } from "@/lib/sessao";
 import {
-  chamados,
-  categorias,
+  buscarChamado,
+  listarCategorias,
   atualizarChamado,
-  obterUsuarioLogado,
-  assinarMudancaUsuario,
-} from "../../../../dados/exemplo.js";
+} from "@/lib/banco";
+import FormChamado from "@/components/FormChamado/FormChamado";
+import Mensagem from "@/components/Mensagem/Mensagem";
 
 export default function EditarChamado() {
   const { id } = useParams();
   const router = useRouter();
-  const [usuario, setUsuario] = useState(null);
+  const { carregando: carregandoSessao, usuario } = useSessao();
+
+  const [chamado, setChamado] = useState(null);
+  const [categorias, setCategorias] = useState([]);
   const [carregando, setCarregando] = useState(true);
+  const [erro, setErro] = useState("");
   const [salvo, setSalvo] = useState(false);
-  const [formKey, setFormKey] = useState(0);
+  const [enviando, setEnviando] = useState(false);
   const timerRef = useRef(null);
 
   useEffect(() => {
-    setUsuario(obterUsuarioLogado());
-    setCarregando(false);
-    setSalvo(false);
-
-    const cancelar = assinarMudancaUsuario(setUsuario);
+    Promise.all([buscarChamado(id), listarCategorias()])
+      .then(([encontrado, listaCategorias]) => {
+        setChamado(encontrado);
+        setCategorias(listaCategorias);
+      })
+      .catch((e) => setErro(e.message || "Chamado não encontrado."))
+      .finally(() => setCarregando(false));
 
     return () => {
-      cancelar();
-      if (timerRef.current) {
-        clearTimeout(timerRef.current);
-        timerRef.current = null;
-      }
-      setSalvo(false);
-      setFormKey((k) => k + 1);
+      if (timerRef.current) clearTimeout(timerRef.current);
     };
   }, [id]);
 
-  if (carregando) {
+  if (carregandoSessao || carregando) {
     return <p>Carregando...</p>;
   }
 
@@ -63,12 +62,10 @@ export default function EditarChamado() {
     );
   }
 
-  const chamado = chamados.find((c) => String(c.id) === String(id));
-
   if (!chamado) {
     return (
       <>
-        <Mensagem tipo="erro">Chamado não encontrado.</Mensagem>
+        <Mensagem tipo="erro">{erro || "Chamado não encontrado."}</Mensagem>
         <p style={{ marginTop: "1rem" }}>
           <Link href="/" className="botao secundario">
             Voltar para a lista
@@ -78,21 +75,30 @@ export default function EditarChamado() {
     );
   }
 
-  function handleSalvar(dados) {
-    if (salvo) return;
+  async function handleSalvar(dados) {
+    if (enviando || salvo) return;
 
-    atualizarChamado(chamado.id, dados);
-    setSalvo(true);
-    timerRef.current = setTimeout(
-      () => router.push(`/chamados/${chamado.id}`),
-      1200
-    );
+    setErro("");
+    setEnviando(true);
+
+    try {
+      await atualizarChamado(chamado.id, dados);
+      setSalvo(true);
+      timerRef.current = setTimeout(
+        () => router.push(`/chamados/${chamado.id}`),
+        1000
+      );
+    } catch (e) {
+      setErro(e.message || "Não foi possível salvar as alterações.");
+      setEnviando(false);
+    }
   }
 
   return (
     <section>
       <h1>Editar chamado</h1>
 
+      {erro && <Mensagem tipo="erro">{erro}</Mensagem>}
       {salvo && (
         <Mensagem tipo="sucesso">
           Alterações salvas! Voltando para o chamado...
@@ -100,13 +106,12 @@ export default function EditarChamado() {
       )}
 
       <FormChamado
-        key={`${chamado.id}-${formKey}`}
         valoresIniciais={chamado}
         categorias={categorias}
         onSalvar={handleSalvar}
-        textoBotao="Salvar alterações"
+        textoBotao={enviando ? "Salvando..." : "Salvar alterações"}
         mostrarStatus
-        desabilitado={salvo}
+        desabilitado={enviando || salvo}
       />
 
       <p style={{ marginTop: "1rem" }}>

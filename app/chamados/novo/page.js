@@ -3,42 +3,32 @@
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import FormChamado from "../../../components/FormChamado/FormChamado";
-import Mensagem from "../../../components/Mensagem/Mensagem";
-import {
-  categorias,
-  adicionarChamado,
-  obterUsuarioLogado,
-  assinarMudancaUsuario,
-} from "../../../dados/exemplo.js";
+import { useSessao } from "@/lib/sessao";
+import { listarCategorias, criarChamado } from "@/lib/banco";
+import FormChamado from "@/components/FormChamado/FormChamado";
+import Mensagem from "@/components/Mensagem/Mensagem";
 
 export default function NovoChamado() {
   const router = useRouter();
-  const [usuario, setUsuario] = useState(null);
-  const [carregando, setCarregando] = useState(true);
+  const { carregando: carregandoSessao, usuario } = useSessao();
+
+  const [categorias, setCategorias] = useState(null);
+  const [erro, setErro] = useState("");
   const [salvo, setSalvo] = useState(false);
-  const [formKey, setFormKey] = useState(0);
+  const [enviando, setEnviando] = useState(false);
   const timerRef = useRef(null);
 
   useEffect(() => {
-    setUsuario(obterUsuarioLogado());
-    setCarregando(false);
-    setSalvo(false);
-
-    const cancelar = assinarMudancaUsuario(setUsuario);
+    listarCategorias()
+      .then((lista) => setCategorias(lista))
+      .catch((e) => setErro(e.message || "Erro ao carregar categorias."));
 
     return () => {
-      cancelar();
-      if (timerRef.current) {
-        clearTimeout(timerRef.current);
-        timerRef.current = null;
-      }
-      setSalvo(false);
-      setFormKey((k) => k + 1);
+      if (timerRef.current) clearTimeout(timerRef.current);
     };
   }, []);
 
-  if (carregando) {
+  if (carregandoSessao) {
     return <p>Carregando...</p>;
   }
 
@@ -61,31 +51,43 @@ export default function NovoChamado() {
     );
   }
 
-  function handleSalvar(dados) {
-    if (salvo) return;
+  async function handleSalvar(dados) {
+    if (enviando || salvo) return;
 
-    adicionarChamado({ ...dados, aberto_por: usuario.nome });
-    setSalvo(true);
-    timerRef.current = setTimeout(() => router.push("/"), 1200);
+    setErro("");
+    setEnviando(true);
+
+    try {
+      await criarChamado(dados);
+      setSalvo(true);
+      timerRef.current = setTimeout(() => router.push("/"), 1000);
+    } catch (e) {
+      setErro(e.message || "Não foi possível cadastrar o chamado.");
+      setEnviando(false);
+    }
   }
 
   return (
     <section>
       <h1>Novo chamado</h1>
 
+      {erro && <Mensagem tipo="erro">{erro}</Mensagem>}
       {salvo && (
         <Mensagem tipo="sucesso">
           Chamado cadastrado! Voltando para a lista...
         </Mensagem>
       )}
 
-      <FormChamado
-        key={formKey}
-        categorias={categorias}
-        onSalvar={handleSalvar}
-        textoBotao="Cadastrar chamado"
-        desabilitado={salvo}
-      />
+      {categorias ? (
+        <FormChamado
+          categorias={categorias}
+          onSalvar={handleSalvar}
+          textoBotao={enviando ? "Cadastrando..." : "Cadastrar chamado"}
+          desabilitado={enviando || salvo}
+        />
+      ) : (
+        <p>Carregando categorias...</p>
+      )}
 
       <p style={{ marginTop: "1rem" }}>
         <Link href="/" className="botao secundario">
