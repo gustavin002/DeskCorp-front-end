@@ -16,15 +16,34 @@ const vazio = {
   categoria_id: "",
 };
 
+const LIMITES_TEXTO = {
+  titulo: {
+    min: 5,
+    max: 100,
+    mensagem: "O título precisa ter de 5 a 100 caracteres.",
+  },
+  descricao: {
+    min: 5,
+    max: 255,
+    mensagem: "A descrição precisa ter de 5 a 255 caracteres.",
+  },
+};
+
 function validar(v, mostrarStatus) {
   const e = {};
-  const titulo = v.titulo.trim();
-  if (titulo.length < 5 || titulo.length > 100) {
-    e.titulo = "O título precisa ter de 5 a 100 caracteres.";
+  const tituloTrim = v.titulo.trim();
+  if (tituloTrim.length < LIMITES_TEXTO.titulo.min || v.titulo.length > LIMITES_TEXTO.titulo.max) {
+    e.titulo = LIMITES_TEXTO.titulo.mensagem;
   }
-  if (!v.descricao.trim()) {
-    e.descricao = "A descrição é obrigatória.";
+
+  const descricaoTrim = v.descricao.trim();
+  if (
+    descricaoTrim.length < LIMITES_TEXTO.descricao.min ||
+    v.descricao.length > LIMITES_TEXTO.descricao.max
+  ) {
+    e.descricao = LIMITES_TEXTO.descricao.mensagem;
   }
+
   if (!prioridades.includes(v.prioridade)) {
     e.prioridade = "Escolha baixa, média ou alta.";
   }
@@ -55,7 +74,42 @@ export default function FormChamado({
   const [erros, setErros] = useState({});
 
   function mudar(e) {
-    setValores({ ...valores, [e.target.name]: e.target.value });
+    const { name, value } = e.target;
+    const regra = LIMITES_TEXTO[name];
+
+    if (regra) {
+      // Tentou digitar o caractere 101 (título) ou 256 (descrição): bloqueia e exibe a mensagem na hora
+      if (value.length > regra.max) {
+        setValores((anterior) => ({
+          ...anterior,
+          [name]: value.slice(0, regra.max),
+        }));
+        setErros((anterior) => ({ ...anterior, [name]: regra.mensagem }));
+        return;
+      }
+
+      setValores((anterior) => ({ ...anterior, [name]: value }));
+
+      // Menos de 5 caracteres: exibe automaticamente sem clicar em botão
+      setErros((anterior) => {
+        const proximo = { ...anterior };
+        if (value.trim().length < regra.min) {
+          proximo[name] = regra.mensagem;
+        } else {
+          delete proximo[name];
+        }
+        return proximo;
+      });
+      return;
+    }
+
+    setValores((anterior) => ({ ...anterior, [name]: value }));
+    setErros((anterior) => {
+      if (!anterior[name]) return anterior;
+      const proximo = { ...anterior };
+      delete proximo[name];
+      return proximo;
+    });
   }
 
   function enviar(e) {
@@ -90,7 +144,6 @@ export default function FormChamado({
           name="titulo"
           value={valores.titulo}
           onChange={mudar}
-          maxLength={150}
         />
         {erros.titulo && <span className={styles.erro}>{erros.titulo}</span>}
       </label>
