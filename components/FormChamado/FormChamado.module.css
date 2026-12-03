@@ -24,6 +24,8 @@
 .form textarea,
 .form select {
     resize: vertical;
+    min-height: 2rem;
+    max-height: 10rem;
     box-sizing: border-box;
     font: inherit;
     font-weight: 400;
