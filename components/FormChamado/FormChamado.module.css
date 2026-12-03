@@ -23,6 +23,7 @@
 .form input,
 .form textarea,
 .form select {
+    resize: vertical;
     box-sizing: border-box;
     font: inherit;
     font-weight: 400;
