@@ -26,6 +26,11 @@ export default function EditarChamado() {
   const timerRef = useRef(null);
 
   useEffect(() => {
+    setCarregando(true);
+    setErro("");
+    setSalvo(false);
+    setEnviando(false);
+
     Promise.all([buscarChamado(id), listarCategorias()])
       .then(([encontrado, listaCategorias]) => {
         setChamado(encontrado);
@@ -75,22 +80,38 @@ export default function EditarChamado() {
     );
   }
 
-  async function handleSalvar(dados) {
-    if (enviando || salvo) return;
+  function cancelarRedirecionamento() {
+    if (timerRef.current) {
+      clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+    if (salvo) setSalvo(false);
+  }
 
+  async function handleSalvar(dados) {
+    if (enviando) return;
+
+    cancelarRedirecionamento();
     setErro("");
     setEnviando(true);
 
     try {
-      await atualizarChamado(chamado.id, dados);
+      const atualizado = await atualizarChamado(chamado.id, dados);
+      setChamado((anterior) => ({
+        ...anterior,
+        ...dados,
+        ...(atualizado || {}),
+      }));
       setSalvo(true);
-      timerRef.current = setTimeout(
-        () => router.push(`/chamados/${chamado.id}`),
-        1000
-      );
+      timerRef.current = setTimeout(() => {
+        setSalvo(false);
+        router.push(`/chamados/${chamado.id}`);
+        router.refresh();
+      }, 1000);
     } catch (e) {
       setErro(e.message || "Não foi possível salvar as alterações.");
-      setEnviando(false);
+    } finally {
+      setEnviando(false); // sempre destrava o botão
     }
   }
 
@@ -109,9 +130,10 @@ export default function EditarChamado() {
         valoresIniciais={chamado}
         categorias={categorias}
         onSalvar={handleSalvar}
+        onAlterar={cancelarRedirecionamento}
         textoBotao={enviando ? "Salvando..." : "Salvar alterações"}
         mostrarStatus
-        desabilitado={enviando || salvo}
+        desabilitado={enviando}
       />
 
       <p style={{ marginTop: "1rem" }}>

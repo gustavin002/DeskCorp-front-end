@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   prioridades,
   rotulosPrioridade,
@@ -29,10 +29,23 @@ const LIMITES_TEXTO = {
   },
 };
 
+function montarEstadoInicial(valoresIniciais) {
+  return {
+    ...vazio,
+    ...valoresIniciais,
+    categoria_id: valoresIniciais.categoria_id
+      ? String(valoresIniciais.categoria_id)
+      : "",
+  };
+}
+
 function validar(v, mostrarStatus) {
   const e = {};
   const tituloTrim = v.titulo.trim();
-  if (tituloTrim.length < LIMITES_TEXTO.titulo.min || v.titulo.length > LIMITES_TEXTO.titulo.max) {
+  if (
+    tituloTrim.length < LIMITES_TEXTO.titulo.min ||
+    v.titulo.length > LIMITES_TEXTO.titulo.max
+  ) {
     e.titulo = LIMITES_TEXTO.titulo.mensagem;
   }
 
@@ -60,25 +73,29 @@ export default function FormChamado({
   valoresIniciais = vazio,
   categorias,
   onSalvar,
+  onAlterar,
   textoBotao = "Salvar chamado",
   mostrarStatus = false,
   desabilitado = false,
 }) {
-  const [valores, setValores] = useState({
-    ...vazio,
-    ...valoresIniciais,
-    categoria_id: valoresIniciais.categoria_id
-      ? String(valoresIniciais.categoria_id)
-      : "",
-  });
+  const [valores, setValores] = useState(() =>
+    montarEstadoInicial(valoresIniciais)
+  );
   const [erros, setErros] = useState({});
+
+  // Mantém os campos sincronizados se valoresIniciais atualizar (ex: após editar)
+  useEffect(() => {
+    setValores(montarEstadoInicial(valoresIniciais));
+    setErros({});
+  }, [valoresIniciais]);
 
   function mudar(e) {
     const { name, value } = e.target;
     const regra = LIMITES_TEXTO[name];
 
+    if (onAlterar) onAlterar();
+
     if (regra) {
-      // Tentou digitar o caractere 101 (título) ou 256 (descrição): bloqueia e exibe a mensagem na hora
       if (value.length > regra.max) {
         setValores((anterior) => ({
           ...anterior,
@@ -90,7 +107,6 @@ export default function FormChamado({
 
       setValores((anterior) => ({ ...anterior, [name]: value }));
 
-      // Menos de 5 caracteres: exibe automaticamente sem clicar em botão
       setErros((anterior) => {
         const proximo = { ...anterior };
         if (value.trim().length < regra.min) {
@@ -114,6 +130,8 @@ export default function FormChamado({
 
   function enviar(e) {
     e.preventDefault();
+    if (desabilitado) return;
+
     const novosErros = validar(valores, mostrarStatus);
     setErros(novosErros);
     if (Object.keys(novosErros).length === 0) {
@@ -140,11 +158,7 @@ export default function FormChamado({
     <form className={styles.form} onSubmit={enviar} noValidate>
       <label>
         Título
-        <input
-          name="titulo"
-          value={valores.titulo}
-          onChange={mudar}
-        />
+        <input name="titulo" value={valores.titulo} onChange={mudar} />
         {erros.titulo && <span className={styles.erro}>{erros.titulo}</span>}
       </label>
 

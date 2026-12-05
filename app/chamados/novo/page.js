@@ -16,6 +16,7 @@ export default function NovoChamado() {
   const [erro, setErro] = useState("");
   const [salvo, setSalvo] = useState(false);
   const [enviando, setEnviando] = useState(false);
+  const [chaveForm, setChaveForm] = useState(0);
   const timerRef = useRef(null);
 
   useEffect(() => {
@@ -51,19 +52,34 @@ export default function NovoChamado() {
     );
   }
 
-  async function handleSalvar(dados) {
-    if (enviando || salvo) return;
+  function cancelarRedirecionamento() {
+    if (timerRef.current) {
+      clearTimeout(timerRef.current);
+      timerRef.current = null;
+    }
+    if (salvo) setSalvo(false);
+  }
 
+  async function handleSalvar(dados) {
+    if (enviando) return;
+
+    cancelarRedirecionamento();
     setErro("");
     setEnviando(true);
 
     try {
       await criarChamado(dados);
       setSalvo(true);
-      timerRef.current = setTimeout(() => router.push("/"), 1000);
+      setChaveForm((anterior) => anterior + 1); // limpa todos os campos do formulário
+      timerRef.current = setTimeout(() => {
+        setSalvo(false);
+        router.push("/");
+        router.refresh();
+      }, 1000);
     } catch (e) {
       setErro(e.message || "Não foi possível cadastrar o chamado.");
-      setEnviando(false);
+    } finally {
+      setEnviando(false); // sempre destrava o botão
     }
   }
 
@@ -80,10 +96,12 @@ export default function NovoChamado() {
 
       {categorias ? (
         <FormChamado
+          key={chaveForm}
           categorias={categorias}
           onSalvar={handleSalvar}
+          onAlterar={cancelarRedirecionamento}
           textoBotao={enviando ? "Cadastrando..." : "Cadastrar chamado"}
-          desabilitado={enviando || salvo}
+          desabilitado={enviando}
         />
       ) : (
         <p>Carregando categorias...</p>
