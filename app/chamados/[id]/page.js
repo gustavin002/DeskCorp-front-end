@@ -68,7 +68,10 @@ export default function DetalheChamado() {
     try {
       await excluirChamado(chamado.id);
       setExcluido(true);
-      timerRef.current = setTimeout(() => router.push("/"), 1000);
+      timerRef.current = setTimeout(() => {
+        router.push("/");
+        router.refresh();
+      }, 1000);
     } catch (e) {
       setErro(e.message || "Não foi possível excluir o chamado.");
       setExcluindo(false);
@@ -79,16 +82,10 @@ export default function DetalheChamado() {
     rotulosPrioridade[chamado.prioridade] || chamado.prioridade;
 
   return (
-    <article>
-      <h1 style={{ overflowWrap: "anywhere" }}>{chamado.titulo}</h1>
-      <p
-        style={{
-          display: "flex",
-          flexWrap: "wrap",
-          gap: "0.4rem",
-          marginBottom: "1rem",
-        }}
-      >
+    <article className="card-detalhe">
+      <h1>{chamado.titulo}</h1>
+
+      <div className="card-detalhe-etiquetas">
         <span className={`etiqueta ${chamado.prioridade}`}>
           Prioridade {prioridadeTexto}
         </span>
@@ -96,14 +93,15 @@ export default function DetalheChamado() {
           {capitalizarPrimeiraLetra(chamado.status)}
         </span>
         <span className="etiqueta status">{chamado.categoria}</span>
-      </p>
-      <p style={{ marginBottom: "1rem", maxWidth: "65ch" }}>
-        {chamado.descricao}
-      </p>
-      <p style={{ color: "var(--suave)", marginBottom: "1.5rem" }}>
+      </div>
+
+      <p className="card-detalhe-descricao">{chamado.descricao}</p>
+
+      <p className="card-detalhe-meta">
         Aberto por {chamado.aberto_por} em {formatarData(chamado.criado_em)}
       </p>
-      <p style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem" }}>
+
+      <div className="card-detalhe-acoes">
         {usuario && (
           <>
             <Link href={`/chamados/${chamado.id}/editar`} className="botao">
@@ -122,7 +120,7 @@ export default function DetalheChamado() {
         <Link href="/" className="botao secundario">
           Voltar
         </Link>
-      </p>
+      </div>
     </article>
   );
 }
