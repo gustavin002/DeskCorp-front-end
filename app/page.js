@@ -20,20 +20,75 @@ export default function Home() {
   const [status, setStatus] = useState("");
 
   useEffect(() => {
-    Promise.all([listarChamados(), listarCategorias()])
-      .then(([listaChamados, listaCategorias]) => {
+    const carregarDados = async () => {
+      try {
+        const listaChamados = await listarChamados();
+        const listaCategorias = await listarCategorias();
+
         setChamados(listaChamados);
         setCategorias(listaCategorias);
-      })
-      .catch((e) => setErro(e.message || "Não foi possível carregar os chamados."))
-      .finally(() => setCarregando(false));
+      } catch (e) {
+        if (e.message) {
+          setErro(e.message);
+        } else {
+          setErro("Não foi possível carregar os chamados.");
+        }
+      } finally {
+        setCarregando(false);
+      }
+    };
+
+    carregarDados();
   }, []);
 
-  const filtrados = chamados.filter((c) => {
-    const okCategoria = !categoria || String(c.categoria_id) === String(categoria);
-    const okStatus = !status || c.status === status;
-    return okCategoria && okStatus;
+  const filtrados = chamados.filter((chamado) => {
+    if (categoria) {
+      if (String(chamado.categoria_id) !== String(categoria)) {
+        return false;
+      }
+    }
+
+    if (status) {
+      if (chamado.status !== status) {
+        return false;
+      }
+    }
+
+    return true;
   });
+
+  let botaoNovo = null;
+  if (usuario) {
+    botaoNovo = (
+      <Link href="/chamados/novo" className="botao">
+        Novo chamado
+      </Link>
+    );
+  }
+
+  let blocoErro = null;
+  if (erro) {
+    blocoErro = <Mensagem tipo="erro">{erro}</Mensagem>;
+  }
+
+  let conteudo = null;
+  if (carregando) {
+    conteudo = <p>Carregando chamados...</p>;
+  } else {
+    conteudo = (
+      <>
+        <Filtro
+          categorias={categorias}
+          statusLista={statusLista}
+          categoria={categoria}
+          setCategoria={setCategoria}
+          status={status}
+          setStatus={setStatus}
+        />
+        <ListaChamados chamados={filtrados} />
+      </>
+    );
+  }
 
   return (
     <section>
@@ -48,30 +103,11 @@ export default function Home() {
         }}
       >
         <h1>Chamados</h1>
-        {usuario && (
-          <Link href="/chamados/novo" className="botao">
-            Novo chamado
-          </Link>
-        )}
+        {botaoNovo}
       </div>
 
-      {erro && <Mensagem tipo="erro">{erro}</Mensagem>}
-
-      {carregando ? (
-        <p>Carregando chamados...</p>
-      ) : (
-        <>
-          <Filtro
-            categorias={categorias}
-            statusLista={statusLista}
-            categoria={categoria}
-            setCategoria={setCategoria}
-            status={status}
-            setStatus={setStatus}
-          />
-          <ListaChamados chamados={filtrados} />
-        </>
-      )}
+      {blocoErro}
+      {conteudo}
     </section>
   );
 }

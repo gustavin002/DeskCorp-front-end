@@ -9,6 +9,22 @@ export default function Filtro({
   status,
   setStatus,
 }) {
+  const opcoesCategorias = categorias.map((item) => {
+    return (
+      <option key={item.id} value={item.id}>
+        {item.nome}
+      </option>
+    );
+  });
+
+  const opcoesStatus = statusLista.map((item) => {
+    return (
+      <option key={item} value={item}>
+        {capitalizarPrimeiraLetra(item)}
+      </option>
+    );
+  });
+
   return (
     <div className={styles.filtro}>
       <label>
@@ -18,22 +34,18 @@ export default function Filtro({
           onChange={(e) => setCategoria(e.target.value)}
         >
           <option value="">Todas</option>
-          {categorias.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.nome}
-            </option>
-          ))}
+          {opcoesCategorias}
         </select>
       </label>
+
       <label>
         Status
-        <select value={status} onChange={(e) => setStatus(e.target.value)}>
+        <select
+          value={status}
+          onChange={(e) => setStatus(e.target.value)}
+        >
           <option value="">Todos</option>
-          {statusLista.map((s) => (
-            <option key={s} value={s}>
-              {capitalizarPrimeiraLetra(s)}
-            </option>
-          ))}
+          {opcoesStatus}
         </select>
       </label>
     </div>

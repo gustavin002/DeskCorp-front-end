@@ -1,4 +1,5 @@
 "use client";
+
 import { useState, useEffect } from "react";
 import {
   prioridades,
@@ -29,45 +30,54 @@ const LIMITES_TEXTO = {
   },
 };
 
-function montarEstadoInicial(valoresIniciais) {
+const montarEstadoInicial = (valoresIniciais) => {
+  let categoriaId = "";
+  if (valoresIniciais.categoria_id) {
+    categoriaId = String(valoresIniciais.categoria_id);
+  }
+
   return {
     ...vazio,
     ...valoresIniciais,
-    categoria_id: valoresIniciais.categoria_id
-      ? String(valoresIniciais.categoria_id)
-      : "",
+    categoria_id: categoriaId,
   };
-}
+};
 
-function validar(v, mostrarStatus) {
-  const e = {};
-  const tituloTrim = v.titulo.trim();
+const validar = (valores, mostrarStatus) => {
+  const errosEncontrados = {};
+
+  const tituloTrim = valores.titulo.trim();
   if (
     tituloTrim.length < LIMITES_TEXTO.titulo.min ||
-    v.titulo.length > LIMITES_TEXTO.titulo.max
+    valores.titulo.length > LIMITES_TEXTO.titulo.max
   ) {
-    e.titulo = LIMITES_TEXTO.titulo.mensagem;
+    errosEncontrados.titulo = LIMITES_TEXTO.titulo.mensagem;
   }
 
-  const descricaoTrim = v.descricao.trim();
+  const descricaoTrim = valores.descricao.trim();
   if (
     descricaoTrim.length < LIMITES_TEXTO.descricao.min ||
-    v.descricao.length > LIMITES_TEXTO.descricao.max
+    valores.descricao.length > LIMITES_TEXTO.descricao.max
   ) {
-    e.descricao = LIMITES_TEXTO.descricao.mensagem;
+    errosEncontrados.descricao = LIMITES_TEXTO.descricao.mensagem;
   }
 
-  if (!prioridades.includes(v.prioridade)) {
-    e.prioridade = "Escolha baixa, média ou alta.";
+  if (!prioridades.includes(valores.prioridade)) {
+    errosEncontrados.prioridade = "Escolha baixa, média ou alta.";
   }
-  if (mostrarStatus && !statusLista.includes(v.status)) {
-    e.status = "Escolha aberto, em andamento ou resolvido.";
+
+  if (mostrarStatus) {
+    if (!statusLista.includes(valores.status)) {
+      errosEncontrados.status = "Escolha aberto, em andamento ou resolvido.";
+    }
   }
-  if (!v.categoria_id) {
-    e.categoria_id = "Escolha uma categoria.";
+
+  if (!valores.categoria_id) {
+    errosEncontrados.categoria_id = "Escolha uma categoria.";
   }
-  return e;
-}
+
+  return errosEncontrados;
+};
 
 export default function FormChamado({
   valoresIniciais = vazio,
@@ -78,34 +88,47 @@ export default function FormChamado({
   mostrarStatus = false,
   desabilitado = false,
 }) {
-  const [valores, setValores] = useState(() =>
-    montarEstadoInicial(valoresIniciais)
-  );
+  const [valores, setValores] = useState(() => {
+    return montarEstadoInicial(valoresIniciais);
+  });
   const [erros, setErros] = useState({});
 
-  // Mantém os campos sincronizados se valoresIniciais atualizar (ex: após editar)
   useEffect(() => {
     setValores(montarEstadoInicial(valoresIniciais));
     setErros({});
   }, [valoresIniciais]);
 
-  function mudar(e) {
+  const mudar = (e) => {
     const { name, value } = e.target;
     const regra = LIMITES_TEXTO[name];
 
-    if (onAlterar) onAlterar();
+    if (onAlterar) {
+      onAlterar();
+    }
 
     if (regra) {
       if (value.length > regra.max) {
-        setValores((anterior) => ({
-          ...anterior,
-          [name]: value.slice(0, regra.max),
-        }));
-        setErros((anterior) => ({ ...anterior, [name]: regra.mensagem }));
+        setValores((anterior) => {
+          return {
+            ...anterior,
+            [name]: value.slice(0, regra.max),
+          };
+        });
+        setErros((anterior) => {
+          return {
+            ...anterior,
+            [name]: regra.mensagem,
+          };
+        });
         return;
       }
 
-      setValores((anterior) => ({ ...anterior, [name]: value }));
+      setValores((anterior) => {
+        return {
+          ...anterior,
+          [name]: value,
+        };
+      });
 
       setErros((anterior) => {
         const proximo = { ...anterior };
@@ -119,39 +142,142 @@ export default function FormChamado({
       return;
     }
 
-    setValores((anterior) => ({ ...anterior, [name]: value }));
+    setValores((anterior) => {
+      return {
+        ...anterior,
+        [name]: value,
+      };
+    });
+
     setErros((anterior) => {
-      if (!anterior[name]) return anterior;
+      if (!anterior[name]) {
+        return anterior;
+      }
       const proximo = { ...anterior };
       delete proximo[name];
       return proximo;
     });
-  }
+  };
 
-  function enviar(e) {
+  const enviar = (e) => {
     e.preventDefault();
-    if (desabilitado) return;
+
+    if (desabilitado) {
+      return;
+    }
 
     const novosErros = validar(valores, mostrarStatus);
     setErros(novosErros);
+
     if (Object.keys(novosErros).length === 0) {
       const tituloFormatado = capitalizarPrimeiraLetra(valores.titulo);
       const descricaoFormatada = capitalizarPrimeiraLetra(valores.descricao);
 
-      setValores((anterior) => ({
-        ...anterior,
-        titulo: tituloFormatado,
-        descricao: descricaoFormatada,
-      }));
+      setValores((anterior) => {
+        return {
+          ...anterior,
+          titulo: tituloFormatado,
+          descricao: descricaoFormatada,
+        };
+      });
+
+      let statusFinal = "aberto";
+      if (mostrarStatus) {
+        statusFinal = valores.status;
+      }
 
       onSalvar({
         ...valores,
         titulo: tituloFormatado,
         descricao: descricaoFormatada,
         categoria_id: Number(valores.categoria_id),
-        status: mostrarStatus ? valores.status : "aberto",
+        status: statusFinal,
       });
     }
+  };
+
+  const opcoesCategorias = categorias.map((item) => {
+    return (
+      <option key={item.id} value={item.id}>
+        {item.nome}
+      </option>
+    );
+  });
+
+  const opcoesPrioridades = prioridades.map((item) => {
+    let texto = item;
+    if (rotulosPrioridade[item]) {
+      texto = rotulosPrioridade[item];
+    }
+
+    return (
+      <option key={item} value={item}>
+        {capitalizarPrimeiraLetra(texto)}
+      </option>
+    );
+  });
+
+  const opcoesStatus = statusLista.map((item) => {
+    return (
+      <option key={item} value={item}>
+        {capitalizarPrimeiraLetra(item)}
+      </option>
+    );
+  });
+
+  let erroTitulo = null;
+  if (erros.titulo) {
+    erroTitulo = <span className={styles.erro}>{erros.titulo}</span>;
+  }
+
+  let erroDescricao = null;
+  if (erros.descricao) {
+    erroDescricao = <span className={styles.erro}>{erros.descricao}</span>;
+  }
+
+  let erroCategoria = null;
+  if (erros.categoria_id) {
+    erroCategoria = <span className={styles.erro}>{erros.categoria_id}</span>;
+  }
+
+  let erroPrioridade = null;
+  if (erros.prioridade) {
+    erroPrioridade = <span className={styles.erro}>{erros.prioridade}</span>;
+  }
+
+  let erroStatus = null;
+  if (erros.status) {
+    erroStatus = <span className={styles.erro}>{erros.status}</span>;
+  }
+
+  const campoPrioridade = (
+    <label>
+      Prioridade
+      <select
+        name="prioridade"
+        value={valores.prioridade}
+        onChange={mudar}
+      >
+        {opcoesPrioridades}
+      </select>
+      {erroPrioridade}
+    </label>
+  );
+
+  let blocoPrioridadeEStatus = campoPrioridade;
+  if (mostrarStatus) {
+    blocoPrioridadeEStatus = (
+      <div className={styles.linha}>
+        {campoPrioridade}
+        <label>
+          Status
+          <select name="status" value={valores.status} onChange={mudar}>
+            {opcoesStatus}
+          </select>
+          {erroStatus}
+        </label>
+      </div>
+    );
   }
 
   return (
@@ -159,7 +285,7 @@ export default function FormChamado({
       <label>
         Título
         <input name="titulo" value={valores.titulo} onChange={mudar} />
-        {erros.titulo && <span className={styles.erro}>{erros.titulo}</span>}
+        {erroTitulo}
       </label>
 
       <label>
@@ -170,9 +296,7 @@ export default function FormChamado({
           value={valores.descricao}
           onChange={mudar}
         />
-        {erros.descricao && (
-          <span className={styles.erro}>{erros.descricao}</span>
-        )}
+        {erroDescricao}
       </label>
 
       <label>
@@ -183,69 +307,12 @@ export default function FormChamado({
           onChange={mudar}
         >
           <option value="">Selecione...</option>
-          {categorias.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.nome}
-            </option>
-          ))}
+          {opcoesCategorias}
         </select>
-        {erros.categoria_id && (
-          <span className={styles.erro}>{erros.categoria_id}</span>
-        )}
+        {erroCategoria}
       </label>
 
-      {mostrarStatus ? (
-        <div className={styles.linha}>
-          <label>
-            Prioridade
-            <select
-              name="prioridade"
-              value={valores.prioridade}
-              onChange={mudar}
-            >
-              {prioridades.map((p) => (
-                <option key={p} value={p}>
-                  {capitalizarPrimeiraLetra(rotulosPrioridade[p] || p)}
-                </option>
-              ))}
-            </select>
-            {erros.prioridade && (
-              <span className={styles.erro}>{erros.prioridade}</span>
-            )}
-          </label>
-          <label>
-            Status
-            <select name="status" value={valores.status} onChange={mudar}>
-              {statusLista.map((s) => (
-                <option key={s} value={s}>
-                  {capitalizarPrimeiraLetra(s)}
-                </option>
-              ))}
-            </select>
-            {erros.status && (
-              <span className={styles.erro}>{erros.status}</span>
-            )}
-          </label>
-        </div>
-      ) : (
-        <label>
-          Prioridade
-          <select
-            name="prioridade"
-            value={valores.prioridade}
-            onChange={mudar}
-          >
-            {prioridades.map((p) => (
-              <option key={p} value={p}>
-                {capitalizarPrimeiraLetra(rotulosPrioridade[p] || p)}
-              </option>
-            ))}
-          </select>
-          {erros.prioridade && (
-            <span className={styles.erro}>{erros.prioridade}</span>
-          )}
-        </label>
-      )}
+      {blocoPrioridadeEStatus}
 
       <button type="submit" className="botao" disabled={desabilitado}>
         {textoBotao}

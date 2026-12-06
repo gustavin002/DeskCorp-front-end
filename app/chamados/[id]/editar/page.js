@@ -31,16 +31,30 @@ export default function EditarChamado() {
     setSalvo(false);
     setEnviando(false);
 
-    Promise.all([buscarChamado(id), listarCategorias()])
-      .then(([encontrado, listaCategorias]) => {
+    const carregarDados = async () => {
+      try {
+        const encontrado = await buscarChamado(id);
+        const listaCategorias = await listarCategorias();
+
         setChamado(encontrado);
         setCategorias(listaCategorias);
-      })
-      .catch((e) => setErro(e.message || "Chamado não encontrado."))
-      .finally(() => setCarregando(false));
+      } catch (e) {
+        if (e.message) {
+          setErro(e.message);
+        } else {
+          setErro("Chamado não encontrado.");
+        }
+      } finally {
+        setCarregando(false);
+      }
+    };
+
+    carregarDados();
 
     return () => {
-      if (timerRef.current) clearTimeout(timerRef.current);
+      if (timerRef.current) {
+        clearTimeout(timerRef.current);
+      }
     };
   }, [id]);
 
@@ -68,9 +82,14 @@ export default function EditarChamado() {
   }
 
   if (!chamado) {
+    let mensagemErro = "Chamado não encontrado.";
+    if (erro) {
+      mensagemErro = erro;
+    }
+
     return (
       <>
-        <Mensagem tipo="erro">{erro || "Chamado não encontrado."}</Mensagem>
+        <Mensagem tipo="erro">{mensagemErro}</Mensagem>
         <p style={{ marginTop: "1rem" }}>
           <Link href="/" className="botao secundario">
             Voltar para a lista
@@ -80,16 +99,20 @@ export default function EditarChamado() {
     );
   }
 
-  function cancelarRedirecionamento() {
+  const cancelarRedirecionamento = () => {
     if (timerRef.current) {
       clearTimeout(timerRef.current);
       timerRef.current = null;
     }
-    if (salvo) setSalvo(false);
-  }
+    if (salvo) {
+      setSalvo(false);
+    }
+  };
 
-  async function handleSalvar(dados) {
-    if (enviando) return;
+  const handleSalvar = async (dados) => {
+    if (enviando) {
+      return;
+    }
 
     cancelarRedirecionamento();
     setErro("");
@@ -97,11 +120,20 @@ export default function EditarChamado() {
 
     try {
       const atualizado = await atualizarChamado(chamado.id, dados);
-      setChamado((anterior) => ({
-        ...anterior,
-        ...dados,
-        ...(atualizado || {}),
-      }));
+
+      setChamado((anterior) => {
+        let dadosAtualizados = {};
+        if (atualizado) {
+          dadosAtualizados = atualizado;
+        }
+
+        return {
+          ...anterior,
+          ...dados,
+          ...dadosAtualizados,
+        };
+      });
+
       setSalvo(true);
       timerRef.current = setTimeout(() => {
         setSalvo(false);
@@ -109,29 +141,48 @@ export default function EditarChamado() {
         router.refresh();
       }, 1000);
     } catch (e) {
-      setErro(e.message || "Não foi possível salvar as alterações.");
+      if (e.message) {
+        setErro(e.message);
+      } else {
+        setErro("Não foi possível salvar as alterações.");
+      }
     } finally {
-      setEnviando(false); // sempre destrava o botão
+      setEnviando(false);
     }
+  };
+
+  let blocoErro = null;
+  if (erro) {
+    blocoErro = <Mensagem tipo="erro">{erro}</Mensagem>;
+  }
+
+  let blocoSalvo = null;
+  if (salvo) {
+    blocoSalvo = (
+      <Mensagem tipo="sucesso">
+        Alterações salvas! Voltando para o chamado...
+      </Mensagem>
+    );
+  }
+
+  let textoBotao = "Salvar alterações";
+  if (enviando) {
+    textoBotao = "Salvando...";
   }
 
   return (
     <section>
       <h1>Editar chamado</h1>
 
-      {erro && <Mensagem tipo="erro">{erro}</Mensagem>}
-      {salvo && (
-        <Mensagem tipo="sucesso">
-          Alterações salvas! Voltando para o chamado...
-        </Mensagem>
-      )}
+      {blocoErro}
+      {blocoSalvo}
 
       <FormChamado
         valoresIniciais={chamado}
         categorias={categorias}
         onSalvar={handleSalvar}
         onAlterar={cancelarRedirecionamento}
-        textoBotao={enviando ? "Salvando..." : "Salvar alterações"}
+        textoBotao={textoBotao}
         mostrarStatus
         desabilitado={enviando}
       />

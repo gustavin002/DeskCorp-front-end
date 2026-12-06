@@ -1,36 +1,44 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# DeskCorp — Front-end
 
-## Getting Started
+Interface web do **DeskCorp**, um sistema de controle de chamados de TI desenvolvido com Next.js. A aplicação permite o gerenciamento completo de chamados, organização por categorias e autenticação de usuários integrada a uma API REST em Express e PostgreSQL.
 
-First, run the development server:
+## Acesso à aplicação
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+O sistema já está disponível online e pronto para uso:
+
+👉 **[Acessar o DeskCorp](https://desk-corp-front-end.vercel.app/)**
+
+## Funcionalidades
+
+- **Autenticação de usuários:** cadastro, login e encerramento de sessão.
+- **Gerenciamento de chamados (CRUD):** listagem, visualização de detalhes, criação, edição e exclusão de chamados.
+- **Classificação e acompanhamento:** exibição de prioridade (baixa, média e alta), status e categoria de cada chamado.
+- **Categorias:** página dedicada para visualização das categorias disponíveis.
+- **Validação de formulários:** limite e validação de caracteres no título (5 a 100 caracteres) e na descrição (5 a 255 caracteres).
+- **Interface responsiva:** layout adaptado para uso em computador e celular.
+
+## Tecnologias utilizadas
+
+- [Next.js](https://nextjs.org/) (App Router)
+- [React](https://react.dev/)
+- JavaScript
+- CSS Modules e variáveis CSS globais
+- Deploy na [Vercel](https://vercel.com/)
+
+## Estrutura principal
+
+```text
+├── app/
+│   ├── cadastro/          # Tela de cadastro de usuário
+│   ├── categorias/        # Listagem de categorias
+│   ├── chamados/
+│   │   ├── novo/          # Formulário de criação de chamado
+│   │   └── [id]/          # Detalhes e edição de chamado
+│   ├── login/             # Tela de login
+│   ├── globals.css        # Estilos e variáveis globais
+│   ├── layout.js          # Layout base com cabeçalho
+│   └── page.js            # Página inicial com lista de chamados
+├── components/            # Componentes reutilizáveis (Cabeçalho, Cards, Formulários, Mensagens)
+├── dados/                 # Funções auxiliares de formatação e rótulos
+└── lib/                   # Comunicação com a API e controle de sessão
 ```
-
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
-
-You can start editing the page by modifying `app/page.js`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.

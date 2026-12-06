@@ -6,8 +6,10 @@ import {
 import styles from "./CardChamado.module.css";
 
 export default function CardChamado({ chamado }) {
-  const prioridadeTexto =
-    rotulosPrioridade[chamado.prioridade] || chamado.prioridade;
+  let prioridadeTexto = chamado.prioridade;
+  if (rotulosPrioridade[chamado.prioridade]) {
+    prioridadeTexto = rotulosPrioridade[chamado.prioridade];
+  }
 
   return (
     <li className={styles.card}>

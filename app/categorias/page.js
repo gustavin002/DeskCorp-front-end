@@ -23,17 +23,30 @@ export default function Categorias() {
   const [salvando, setSalvando] = useState(false);
 
   useEffect(() => {
-    listarCategorias()
-      .then((dados) => setLista(dados))
-      .catch((e) =>
-        setErro(e.message || "Não foi possível carregar as categorias.")
-      )
-      .finally(() => setCarregando(false));
+    const carregarCategorias = async () => {
+      try {
+        const dados = await listarCategorias();
+        setLista(dados);
+      } catch (e) {
+        if (e.message) {
+          setErro(e.message);
+        } else {
+          setErro("Não foi possível carregar as categorias.");
+        }
+      } finally {
+        setCarregando(false);
+      }
+    };
+
+    carregarCategorias();
   }, []);
 
-  async function handleSubmit(e) {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!usuario || salvando) return;
+
+    if (!usuario || salvando) {
+      return;
+    }
 
     setErro("");
     setSucesso("");
@@ -42,49 +55,81 @@ export default function Categorias() {
     try {
       if (editandoId !== null) {
         const atualizada = await atualizarCategoria(editandoId, { nome });
-        setLista((anterior) =>
-          anterior.map((cat) => (cat.id === editandoId ? atualizada : cat))
-        );
+
+        setLista((anterior) => {
+          const novaLista = anterior.map((cat) => {
+            if (cat.id === editandoId) {
+              return atualizada;
+            }
+            return cat;
+          });
+          return novaLista;
+        });
+
         setSucesso("Categoria atualizada com sucesso.");
         setEditandoId(null);
       } else {
         const nova = await criarCategoria({ nome });
-        setLista((anterior) => [...anterior, nova]);
+
+        setLista((anterior) => {
+          const novaLista = [...anterior, nova];
+          return novaLista;
+        });
+
         setSucesso("Categoria criada com sucesso.");
       }
 
       setNome("");
     } catch (err) {
-      setErro(err.message || "Não foi possível salvar a categoria.");
+      if (err.message) {
+        setErro(err.message);
+      } else {
+        setErro("Não foi possível salvar a categoria.");
+      }
     } finally {
       setSalvando(false);
     }
-  }
+  };
 
-  function iniciarEdicao(categoria) {
-    if (!usuario) return;
+  const iniciarEdicao = (categoria) => {
+    if (!usuario) {
+      return;
+    }
+
     setErro("");
     setSucesso("");
     setEditandoId(categoria.id);
     setNome(categoria.nome);
-  }
+  };
 
-  function cancelarEdicao() {
+  const cancelarEdicao = () => {
     setEditandoId(null);
     setNome("");
     setErro("");
-  }
+  };
 
-  async function handleExcluir(id) {
-    if (!usuario) return;
-    if (!window.confirm("Excluir esta categoria?")) return;
+  const handleExcluir = async (id) => {
+    if (!usuario) {
+      return;
+    }
+
+    const confirmou = window.confirm("Excluir esta categoria?");
+    if (!confirmou) {
+      return;
+    }
 
     setErro("");
     setSucesso("");
 
     try {
       await excluirCategoria(id);
-      setLista((anterior) => anterior.filter((cat) => cat.id !== id));
+
+      setLista((anterior) => {
+        const novaLista = anterior.filter((cat) => {
+          return cat.id !== id;
+        });
+        return novaLista;
+      });
 
       if (editandoId === id) {
         cancelarEdicao();
@@ -92,8 +137,141 @@ export default function Categorias() {
 
       setSucesso("Categoria removida.");
     } catch (err) {
-      setErro(err.message || "Não foi possível excluir a categoria.");
+      if (err.message) {
+        setErro(err.message);
+      } else {
+        setErro("Não foi possível excluir a categoria.");
+      }
     }
+  };
+
+  let alertaErroDeslogado = null;
+  if (!usuario && erro) {
+    alertaErroDeslogado = (
+      <p className={styles.alertaErro} role="alert">
+        {erro}
+      </p>
+    );
+  }
+
+  let formulario = null;
+  if (usuario) {
+    let tituloFormulario = "Nova categoria";
+    if (editandoId !== null) {
+      tituloFormulario = "Editar categoria";
+    }
+
+    let blocoErroForm = null;
+    if (erro) {
+      blocoErroForm = (
+        <p className={styles.alertaErro} role="alert">
+          {erro}
+        </p>
+      );
+    }
+
+    let blocoSucessoForm = null;
+    if (sucesso) {
+      blocoSucessoForm = (
+        <p className={styles.alertaSucesso} role="status">
+          {sucesso}
+        </p>
+      );
+    }
+
+    let textoBotaoSalvar = "Adicionar";
+    if (salvando) {
+      textoBotaoSalvar = "Salvando...";
+    } else if (editandoId !== null) {
+      textoBotaoSalvar = "Salvar";
+    }
+
+    let botaoCancelar = null;
+    if (editandoId !== null) {
+      botaoCancelar = (
+        <button
+          type="button"
+          className="botao secundario"
+          onClick={cancelarEdicao}
+        >
+          Cancelar
+        </button>
+      );
+    }
+
+    formulario = (
+      <form onSubmit={handleSubmit} className={styles.formulario} noValidate>
+        <h2 className={styles.subtitulo}>{tituloFormulario}</h2>
+
+        {blocoErroForm}
+        {blocoSucessoForm}
+
+        <div className={styles.linhaForm}>
+          <div className={styles.campo}>
+            <label htmlFor="nome-categoria">Nome da categoria</label>
+            <input
+              id="nome-categoria"
+              name="nome"
+              type="text"
+              value={nome}
+              onChange={(e) => setNome(e.target.value)}
+              placeholder="Ex.: Rede, Hardware, Software..."
+              required
+            />
+          </div>
+
+          <div className={styles.acoesForm}>
+            <button type="submit" className="botao" disabled={salvando}>
+              {textoBotaoSalvar}
+            </button>
+
+            {botaoCancelar}
+          </div>
+        </div>
+      </form>
+    );
+  }
+
+  let conteudoLista = null;
+  if (carregando) {
+    conteudoLista = <p>Carregando categorias...</p>;
+  } else if (lista.length === 0) {
+    conteudoLista = <p className={styles.vazio}>Nenhuma categoria cadastrada.</p>;
+  } else {
+    conteudoLista = (
+      <ul className={styles.lista}>
+        {lista.map((cat) => {
+          let acoesItem = null;
+          if (usuario) {
+            acoesItem = (
+              <div className={styles.acoesItem}>
+                <button
+                  type="button"
+                  className={`botao secundario ${styles.botaoCompacto}`}
+                  onClick={() => iniciarEdicao(cat)}
+                >
+                  Editar
+                </button>
+                <button
+                  type="button"
+                  className={`botao perigo ${styles.botaoCompacto}`}
+                  onClick={() => handleExcluir(cat.id)}
+                >
+                  Excluir
+                </button>
+              </div>
+            );
+          }
+
+          return (
+            <li key={cat.id} className={styles.item}>
+              <span className={styles.nomeItem}>{cat.nome}</span>
+              {acoesItem}
+            </li>
+          );
+        })}
+      </ul>
+    );
   }
 
   return (
@@ -105,100 +283,10 @@ export default function Categorias() {
         </Link>
       </div>
 
-      {!usuario && erro && (
-        <p className={styles.alertaErro} role="alert">
-          {erro}
-        </p>
-      )}
+      {alertaErroDeslogado}
+      {formulario}
 
-      {usuario && (
-        <form onSubmit={handleSubmit} className={styles.formulario} noValidate>
-          <h2 className={styles.subtitulo}>
-            {editandoId !== null ? "Editar categoria" : "Nova categoria"}
-          </h2>
-
-          {erro && (
-            <p className={styles.alertaErro} role="alert">
-              {erro}
-            </p>
-          )}
-
-          {sucesso && (
-            <p className={styles.alertaSucesso} role="status">
-              {sucesso}
-            </p>
-          )}
-
-          <div className={styles.linhaForm}>
-            <div className={styles.campo}>
-              <label htmlFor="nome-categoria">Nome da categoria</label>
-              <input
-                id="nome-categoria"
-                name="nome"
-                type="text"
-                value={nome}
-                onChange={(e) => setNome(e.target.value)}
-                placeholder="Ex.: Rede, Hardware, Software..."
-                required
-              />
-            </div>
-
-            <div className={styles.acoesForm}>
-              <button type="submit" className="botao" disabled={salvando}>
-                {salvando
-                  ? "Salvando..."
-                  : editandoId !== null
-                    ? "Salvar"
-                    : "Adicionar"}
-              </button>
-
-              {editandoId !== null && (
-                <button
-                  type="button"
-                  className="botao secundario"
-                  onClick={cancelarEdicao}
-                >
-                  Cancelar
-                </button>
-              )}
-            </div>
-          </div>
-        </form>
-      )}
-
-      <section aria-label="Lista de categorias">
-        {carregando ? (
-          <p>Carregando categorias...</p>
-        ) : lista.length === 0 ? (
-          <p className={styles.vazio}>Nenhuma categoria cadastrada.</p>
-        ) : (
-          <ul className={styles.lista}>
-            {lista.map((cat) => (
-              <li key={cat.id} className={styles.item}>
-                <span className={styles.nomeItem}>{cat.nome}</span>
-                {usuario && (
-                  <div className={styles.acoesItem}>
-                    <button
-                      type="button"
-                      className={`botao secundario ${styles.botaoCompacto}`}
-                      onClick={() => iniciarEdicao(cat)}
-                    >
-                      Editar
-                    </button>
-                    <button
-                      type="button"
-                      className={`botao perigo ${styles.botaoCompacto}`}
-                      onClick={() => handleExcluir(cat.id)}
-                    >
-                      Excluir
-                    </button>
-                  </div>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+      <section aria-label="Lista de categorias">{conteudoLista}</section>
     </section>
   );
 }

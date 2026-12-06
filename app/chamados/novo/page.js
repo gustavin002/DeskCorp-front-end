@@ -20,12 +20,25 @@ export default function NovoChamado() {
   const timerRef = useRef(null);
 
   useEffect(() => {
-    listarCategorias()
-      .then((lista) => setCategorias(lista))
-      .catch((e) => setErro(e.message || "Erro ao carregar categorias."));
+    const carregarCategorias = async () => {
+      try {
+        const lista = await listarCategorias();
+        setCategorias(lista);
+      } catch (e) {
+        if (e.message) {
+          setErro(e.message);
+        } else {
+          setErro("Erro ao carregar categorias.");
+        }
+      }
+    };
+
+    carregarCategorias();
 
     return () => {
-      if (timerRef.current) clearTimeout(timerRef.current);
+      if (timerRef.current) {
+        clearTimeout(timerRef.current);
+      }
     };
   }, []);
 
@@ -52,16 +65,20 @@ export default function NovoChamado() {
     );
   }
 
-  function cancelarRedirecionamento() {
+  const cancelarRedirecionamento = () => {
     if (timerRef.current) {
       clearTimeout(timerRef.current);
       timerRef.current = null;
     }
-    if (salvo) setSalvo(false);
-  }
+    if (salvo) {
+      setSalvo(false);
+    }
+  };
 
-  async function handleSalvar(dados) {
-    if (enviando) return;
+  const handleSalvar = async (dados) => {
+    if (enviando) {
+      return;
+    }
 
     cancelarRedirecionamento();
     setErro("");
@@ -70,42 +87,65 @@ export default function NovoChamado() {
     try {
       await criarChamado(dados);
       setSalvo(true);
-      setChaveForm((anterior) => anterior + 1); // limpa todos os campos do formulário
+      setChaveForm((anterior) => {
+        return anterior + 1;
+      });
       timerRef.current = setTimeout(() => {
         setSalvo(false);
         router.push("/");
         router.refresh();
       }, 1000);
     } catch (e) {
-      setErro(e.message || "Não foi possível cadastrar o chamado.");
+      if (e.message) {
+        setErro(e.message);
+      } else {
+        setErro("Não foi possível cadastrar o chamado.");
+      }
     } finally {
-      setEnviando(false); // sempre destrava o botão
+      setEnviando(false);
     }
+  };
+
+  let blocoErro = null;
+  if (erro) {
+    blocoErro = <Mensagem tipo="erro">{erro}</Mensagem>;
+  }
+
+  let blocoSalvo = null;
+  if (salvo) {
+    blocoSalvo = (
+      <Mensagem tipo="sucesso">
+        Chamado cadastrado! Voltando para a lista...
+      </Mensagem>
+    );
+  }
+
+  let textoBotao = "Cadastrar chamado";
+  if (enviando) {
+    textoBotao = "Cadastrando...";
+  }
+
+  let conteudoFormulario = <p>Carregando categorias...</p>;
+  if (categorias) {
+    conteudoFormulario = (
+      <FormChamado
+        key={chaveForm}
+        categorias={categorias}
+        onSalvar={handleSalvar}
+        onAlterar={cancelarRedirecionamento}
+        textoBotao={textoBotao}
+        desabilitado={enviando}
+      />
+    );
   }
 
   return (
     <section>
       <h1>Novo chamado</h1>
 
-      {erro && <Mensagem tipo="erro">{erro}</Mensagem>}
-      {salvo && (
-        <Mensagem tipo="sucesso">
-          Chamado cadastrado! Voltando para a lista...
-        </Mensagem>
-      )}
-
-      {categorias ? (
-        <FormChamado
-          key={chaveForm}
-          categorias={categorias}
-          onSalvar={handleSalvar}
-          onAlterar={cancelarRedirecionamento}
-          textoBotao={enviando ? "Cadastrando..." : "Cadastrar chamado"}
-          desabilitado={enviando}
-        />
-      ) : (
-        <p>Carregando categorias...</p>
-      )}
+      {blocoErro}
+      {blocoSalvo}
+      {conteudoFormulario}
 
       <p style={{ marginTop: "1rem" }}>
         <Link href="/" className="botao secundario">

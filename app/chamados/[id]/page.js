@@ -25,13 +25,27 @@ export default function DetalheChamado() {
   const timerRef = useRef(null);
 
   useEffect(() => {
-    buscarChamado(id)
-      .then((encontrado) => setChamado(encontrado))
-      .catch((e) => setErro(e.message || "Chamado não encontrado."))
-      .finally(() => setCarregando(false));
+    const carregarChamado = async () => {
+      try {
+        const encontrado = await buscarChamado(id);
+        setChamado(encontrado);
+      } catch (e) {
+        if (e.message) {
+          setErro(e.message);
+        } else {
+          setErro("Chamado não encontrado.");
+        }
+      } finally {
+        setCarregando(false);
+      }
+    };
+
+    carregarChamado();
 
     return () => {
-      if (timerRef.current) clearTimeout(timerRef.current);
+      if (timerRef.current) {
+        clearTimeout(timerRef.current);
+      }
     };
   }, [id]);
 
@@ -48,9 +62,14 @@ export default function DetalheChamado() {
   }
 
   if (erro || !chamado) {
+    let mensagemErro = "Chamado não encontrado.";
+    if (erro) {
+      mensagemErro = erro;
+    }
+
     return (
       <>
-        <Mensagem tipo="erro">{erro || "Chamado não encontrado."}</Mensagem>
+        <Mensagem tipo="erro">{mensagemErro}</Mensagem>
         <p style={{ marginTop: "1rem" }}>
           <Link href="/" className="botao secundario">
             Voltar para a lista
@@ -60,11 +79,18 @@ export default function DetalheChamado() {
     );
   }
 
-  async function handleExcluir() {
-    if (!usuario || excluindo) return;
-    if (!window.confirm("Excluir este chamado?")) return;
+  const handleExcluir = async () => {
+    if (!usuario || excluindo) {
+      return;
+    }
+
+    const confirmou = window.confirm("Excluir este chamado?");
+    if (!confirmou) {
+      return;
+    }
 
     setExcluindo(true);
+
     try {
       await excluirChamado(chamado.id);
       setExcluido(true);
@@ -73,13 +99,43 @@ export default function DetalheChamado() {
         router.refresh();
       }, 1000);
     } catch (e) {
-      setErro(e.message || "Não foi possível excluir o chamado.");
+      if (e.message) {
+        setErro(e.message);
+      } else {
+        setErro("Não foi possível excluir o chamado.");
+      }
       setExcluindo(false);
     }
+  };
+
+  let prioridadeTexto = chamado.prioridade;
+  if (rotulosPrioridade[chamado.prioridade]) {
+    prioridadeTexto = rotulosPrioridade[chamado.prioridade];
   }
 
-  const prioridadeTexto =
-    rotulosPrioridade[chamado.prioridade] || chamado.prioridade;
+  let acoesUsuario = null;
+  if (usuario) {
+    let textoBotaoExcluir = "Excluir";
+    if (excluindo) {
+      textoBotaoExcluir = "Excluindo...";
+    }
+
+    acoesUsuario = (
+      <>
+        <Link href={`/chamados/${chamado.id}/editar`} className="botao">
+          Editar
+        </Link>
+        <button
+          type="button"
+          className="botao perigo"
+          onClick={handleExcluir}
+          disabled={excluindo}
+        >
+          {textoBotaoExcluir}
+        </button>
+      </>
+    );
+  }
 
   return (
     <article className="card-detalhe">
@@ -102,21 +158,7 @@ export default function DetalheChamado() {
       </p>
 
       <div className="card-detalhe-acoes">
-        {usuario && (
-          <>
-            <Link href={`/chamados/${chamado.id}/editar`} className="botao">
-              Editar
-            </Link>
-            <button
-              type="button"
-              className="botao perigo"
-              onClick={handleExcluir}
-              disabled={excluindo}
-            >
-              {excluindo ? "Excluindo..." : "Excluir"}
-            </button>
-          </>
-        )}
+        {acoesUsuario}
         <Link href="/" className="botao secundario">
           Voltar
         </Link>

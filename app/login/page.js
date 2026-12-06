@@ -16,9 +16,12 @@ export default function Login() {
   const [erro, setErro] = useState("");
   const [enviando, setEnviando] = useState(false);
 
-  async function handleSubmit(e) {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    if (enviando) return;
+
+    if (enviando) {
+      return;
+    }
 
     setErro("");
     setEnviando(true);
@@ -28,10 +31,14 @@ export default function Login() {
       entrar(resposta.token, resposta.nome);
       router.replace("/");
     } catch (err) {
-      setErro(err.message || "Não foi possível entrar.");
+      if (err.message) {
+        setErro(err.message);
+      } else {
+        setErro("Não foi possível entrar.");
+      }
       setEnviando(false);
     }
-  }
+  };
 
   if (usuario) {
     return (
@@ -52,6 +59,20 @@ export default function Login() {
     );
   }
 
+  let blocoErro = null;
+  if (erro) {
+    blocoErro = (
+      <p className={styles.alertaErro} role="alert">
+        {erro}
+      </p>
+    );
+  }
+
+  let textoBotao = "Entrar";
+  if (enviando) {
+    textoBotao = "Entrando...";
+  }
+
   return (
     <section className={styles.container}>
       <h1>Entrar</h1>
@@ -60,11 +81,7 @@ export default function Login() {
       </p>
 
       <form onSubmit={handleSubmit} className={styles.formulario} noValidate>
-        {erro && (
-          <p className={styles.alertaErro} role="alert">
-            {erro}
-          </p>
-        )}
+        {blocoErro}
 
         <div className={styles.campo}>
           <label htmlFor="email">E-mail</label>
@@ -96,7 +113,7 @@ export default function Login() {
 
         <div className={styles.acoes}>
           <button type="submit" className="botao" disabled={enviando}>
-            {enviando ? "Entrando..." : "Entrar"}
+            {textoBotao}
           </button>
           <Link href="/" className="botao secundario">
             Voltar

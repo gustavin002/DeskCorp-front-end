@@ -17,9 +17,12 @@ export default function Cadastro() {
   const [erro, setErro] = useState("");
   const [enviando, setEnviando] = useState(false);
 
-  async function handleSubmit(e) {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    if (enviando) return;
+
+    if (enviando) {
+      return;
+    }
 
     setErro("");
 
@@ -34,9 +37,27 @@ export default function Cadastro() {
       await cadastrarUsuario({ nome, email, senha });
       router.push("/login");
     } catch (err) {
-      setErro(err.message || "Não foi possível concluir o cadastro.");
+      if (err.message) {
+        setErro(err.message);
+      } else {
+        setErro("Não foi possível concluir o cadastro.");
+      }
       setEnviando(false);
     }
+  };
+
+  let blocoErro = null;
+  if (erro) {
+    blocoErro = (
+      <p className={styles.alertaErro} role="alert">
+        {erro}
+      </p>
+    );
+  }
+
+  let textoBotao = "Criar conta";
+  if (enviando) {
+    textoBotao = "Cadastrando...";
   }
 
   return (
@@ -47,11 +68,7 @@ export default function Cadastro() {
       </p>
 
       <form onSubmit={handleSubmit} className={styles.formulario} noValidate>
-        {erro && (
-          <p className={styles.alertaErro} role="alert">
-            {erro}
-          </p>
-        )}
+        {blocoErro}
 
         <div className={styles.campo}>
           <label htmlFor="nome">Nome completo</label>
@@ -111,7 +128,7 @@ export default function Cadastro() {
 
         <div className={styles.acoes}>
           <button type="submit" className="botao" disabled={enviando}>
-            {enviando ? "Cadastrando..." : "Criar conta"}
+            {textoBotao}
           </button>
           <Link href="/" className="botao secundario">
             Voltar
